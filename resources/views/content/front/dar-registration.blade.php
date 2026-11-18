@@ -1,0 +1,1213 @@
+@php
+  use Illuminate\Support\Facades\Auth;
+  $pageConfigs = ['myLayout' => 'front'];
+  $currLocale = app()->getLocale();
+@endphp
+
+@extends('layouts/layoutFront')
+
+@section('title', __('ขอดำเนินการด้านเอกสาร (DAR Request) - QMES'))
+
+@section('page-style')
+<style>
+  body {
+    background-color: #f8f9fa;
+    color: #2f3349;
+    font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  /* Header Banner (Corporate Dark Modern) */
+  .reg-hero-header {
+    background-color: #0f172a;
+    background-image: 
+      linear-gradient(135deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+      linear-gradient(225deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+      linear-gradient(45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+      linear-gradient(315deg, rgba(255, 255, 255, 0.03) 25%, #0b1120 25%);
+    background-position: 40px 0, 40px 0, 0 0, 0 0;
+    position: relative;
+    padding: 2.75rem 0 2.25rem;
+    color: #ffffff;
+    border-bottom: 3px solid #ff9f43;
+  }
+
+  .reg-hero-header::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(circle at 85% 20%, rgba(255, 159, 67, 0.15) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .dar-page-wrapper {
+    max-width: 1540px;
+    margin: 0 auto;
+    padding: 2rem 1rem 3.5rem;
+  }
+
+  /* Cards Base */
+  .dar-card {
+    border: 1px solid #e7e7eb;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(47, 43, 61, 0.04);
+  }
+
+  .dar-card .card-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid #f1f2f6;
+  }
+
+  /* Section Header Badges */
+  .step-section-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: rgba(115, 103, 240, 0.12);
+    color: #7367f0;
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-right: 0.6rem;
+  }
+
+  /* --- Option Selectable Cards (Request Types) --- */
+  .dar-type-card {
+    display: block;
+    border: 2px solid #e7e7eb;
+    border-radius: 12px;
+    padding: 1.15rem 1.15rem 1rem;
+    cursor: pointer;
+    background: #ffffff;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    user-select: none;
+    height: 100%;
+  }
+
+  .dar-type-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(47, 43, 61, 0.08);
+  }
+
+  .dar-type-card .icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    transition: all 0.2s ease;
+  }
+
+  .dar-type-card .check-circle {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #dbdade;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: transparent;
+    font-size: 0.75rem;
+    font-weight: bold;
+    transition: all 0.2s ease;
+  }
+
+  /* Checked: New Document (Primary / Indigo) */
+  #typeNew:checked + .dar-type-card {
+    border-color: #7367f0 !important;
+    background: linear-gradient(180deg, rgba(115, 103, 240, 0.03) 0%, #ffffff 100%);
+    box-shadow: 0 4px 18px rgba(115, 103, 240, 0.14);
+  }
+
+  #typeNew:checked + .dar-type-card .check-circle {
+    background-color: #7367f0;
+    border-color: #7367f0;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(115, 103, 240, 0.4);
+  }
+
+  /* Checked: Revise Document (Warning / Orange) */
+  #typeRevise:checked + .dar-type-card {
+    border-color: #ff9f43 !important;
+    background: linear-gradient(180deg, rgba(255, 159, 67, 0.04) 0%, #ffffff 100%);
+    box-shadow: 0 4px 18px rgba(255, 159, 67, 0.14);
+  }
+
+  #typeRevise:checked + .dar-type-card .check-circle {
+    background-color: #ff9f43;
+    border-color: #ff9f43;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(255, 159, 67, 0.4);
+  }
+
+  /* Checked: Cancel Document (Danger / Red) */
+  #typeCancel:checked + .dar-type-card {
+    border-color: #ea5455 !important;
+    background: linear-gradient(180deg, rgba(234, 84, 85, 0.04) 0%, #ffffff 100%);
+    box-shadow: 0 4px 18px rgba(234, 84, 85, 0.14);
+  }
+
+  #typeCancel:checked + .dar-type-card .check-circle {
+    background-color: #ea5455;
+    border-color: #ea5455;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(234, 84, 85, 0.4);
+  }
+
+  /* --- Upload Area --- */
+  .dar-dropzone {
+    border: 2px dashed #7367f0;
+    border-radius: 12px;
+    background: rgba(115, 103, 240, 0.02);
+    padding: 2.2rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .dar-dropzone:hover {
+    background: rgba(115, 103, 240, 0.05);
+    border-color: #5e50ee;
+  }
+
+  .dar-dropzone .upload-icon-bubble {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(115, 103, 240, 0.1);
+    color: #7367f0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.85rem;
+    font-size: 1.85rem;
+    transition: all 0.25s ease;
+  }
+
+  .dar-dropzone:hover .upload-icon-bubble {
+    transform: scale(1.08);
+    background: #7367f0;
+    color: #ffffff;
+  }
+
+  /* Form Labels & Controls */
+  .form-label {
+    font-size: 0.85rem;
+    color: #5d596c;
+    margin-bottom: 0.35rem;
+  }
+
+  .input-group-text {
+    background-color: #f8f9fa;
+    border-color: #dbdade;
+    color: #6f6b7d;
+  }
+
+  .form-control, .form-select {
+    border-color: #dbdade;
+    font-size: 0.9rem;
+  }
+
+  .form-control:focus, .form-select:focus {
+    border-color: #7367f0;
+    box-shadow: 0 0 0 0.2rem rgba(115, 103, 240, 0.15);
+  }
+
+  /* Workflow Timeline Styles */
+  .workflow-timeline {
+    position: relative;
+    padding-left: 1.5rem;
+    list-style: none;
+    margin: 0;
+  }
+
+  .workflow-timeline::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 7px;
+    width: 2px;
+    background-color: #e7e7eb;
+  }
+
+  .workflow-item {
+    position: relative;
+    padding-bottom: 1.25rem;
+  }
+
+  .workflow-item:last-child {
+    padding-bottom: 0;
+  }
+
+  .workflow-point {
+    position: absolute;
+    left: -1.5rem;
+    top: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: #ffffff;
+    border: 3px solid #b9b9c3;
+    z-index: 2;
+  }
+
+  .workflow-item.active .workflow-point {
+    border-color: #ff9f43;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(255, 159, 67, 0.2);
+  }
+
+  .workflow-content h6 {
+    font-size: 0.88rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .workflow-content small {
+    font-size: 0.78rem;
+    color: #a5a3ae;
+    display: block;
+    line-height: 1.35;
+  }
+
+  .btn-submit-dar {
+    background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+    border: none;
+    color: #ffffff !important;
+    font-weight: 600;
+    padding: 0.6rem 1.5rem;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+    transition: all 0.2s ease;
+  }
+
+  .btn-submit-dar:hover {
+    background: linear-gradient(135deg, #d97706 0%, #c2410c 100%);
+    box-shadow: 0 6px 16px rgba(234, 88, 12, 0.35);
+    transform: translateY(-1px);
+  }
+
+  /* Hero Header Buttons Responsive */
+  .hero-top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .hero-top-actions .btn {
+    white-space: nowrap !important;
+    font-size: 0.82rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 6px;
+  }
+
+  /* Mobile Enhancements (< 768px & < 576px) */
+  @media (max-width: 767.98px) {
+    .reg-hero-header {
+      padding: 1.5rem 0 1.25rem !important;
+    }
+
+    .dar-page-wrapper {
+      padding: 1rem 0.5rem 3rem !important;
+    }
+
+    .hero-title-main {
+      font-size: 1.35rem !important;
+      line-height: 1.35 !important;
+    }
+
+    .hero-title-sub {
+      font-size: 1.05rem !important;
+      display: block;
+      margin-top: 0.25rem;
+    }
+
+    .hero-desc {
+      font-size: 0.82rem !important;
+      line-height: 1.4 !important;
+    }
+
+    .hero-counter-box {
+      width: 100% !important;
+      display: flex !important;
+      flex-direction: row !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      padding: 0.75rem 1rem !important;
+      margin-top: 1rem !important;
+      background: rgba(15, 23, 42, 0.8) !important;
+    }
+
+    .hero-top-actions {
+      margin-bottom: 1.25rem;
+    }
+
+    .dar-card .card-body {
+      padding: 1rem 0.85rem !important;
+    }
+  }
+
+  @media (max-width: 575.98px) {
+    .hero-top-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      margin-bottom: 1.5rem !important;
+    }
+
+    .hero-top-actions .btn-main-action {
+      grid-column: 1 / -1;
+      padding: 0.6rem 1rem !important;
+      font-size: 0.88rem !important;
+      justify-content: center;
+    }
+
+    .hero-top-actions .btn-sub-action {
+      justify-content: center;
+      padding: 0.45rem 0.5rem !important;
+      font-size: 0.78rem !important;
+    }
+
+    .hero-title-main {
+      font-size: 1.25rem !important;
+    }
+  }
+
+  .reg-hero-header .badge {
+    white-space: normal !important;
+    max-width: 100%;
+    line-height: 1.35;
+    word-break: break-word;
+    text-align: left;
+  }
+</style>
+@endsection
+
+@section('content')
+
+<!-- 1. Hero Header Banner (เหมือนหน้ารวมคลังเอกสาร) -->
+<header class="reg-hero-header">
+  <div class="container-xxl position-relative px-3 px-lg-4">
+    
+    <!-- Breadcrumb & Top Links -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0 py-1 px-0" style="background: transparent;">
+          <li class="breadcrumb-item">
+            <a href="{{ url('/') }}" class="text-white-50 text-decoration-none">
+              <i class="ti tabler-home me-1"></i>{{ __('หน้าหลัก') }}
+            </a>
+          </li>
+          <li class="breadcrumb-item">
+            <a href="{{ route('front-registered-documents') }}" class="text-white-50 text-decoration-none">
+              {{ __('คลังเอกสาร') }}
+            </a>
+          </li>
+          <li class="breadcrumb-item active text-warning fw-semibold" aria-current="page">
+            {{ __('ขอดำเนินการขึ้นทะเบียน (DAR Request)') }}
+          </li>
+        </ol>
+      </nav>
+      
+      <div class="hero-top-actions">
+        <a href="{{ route('front-dar-tracking') }}" class="btn btn-sm btn-warning text-dark fw-bold shadow-sm d-inline-flex align-items-center btn-main-action">
+          <i class="ti tabler-timeline me-1"></i>{{ __('ติดตามสถานะ') }}
+        </a>
+        <a href="{{ route('front-registered-documents') }}" class="btn btn-sm bg-white text-dark fw-semibold shadow-sm d-inline-flex align-items-center btn-sub-action">
+          <i class="ti tabler-list me-1 text-primary"></i>{{ __('คลังเอกสาร Master List') }}
+        </a>
+        <a href="{{ url('/') }}" class="btn btn-sm text-white d-inline-flex align-items-center btn-sub-action" style="background: rgba(255, 255, 255, 0.15);">
+          <i class="ti tabler-arrow-left me-1"></i>{{ __('กลับหน้าหลัก') }}
+        </a>
+      </div>
+    </div>
+
+    <!-- Title and Subtitle -->
+    <div class="row align-items-center">
+      <div class="col-lg-9">
+        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap mt-2 mt-md-0" style="row-gap: 0.5rem; column-gap: 0.5rem;">
+          <span class="badge bg-warning text-dark px-2_5 py-1 fw-bold fs-7">
+            <i class="ti tabler-file-plus me-1"></i>{{ __('ขึ้นทะเบียนเอกสาร') }}
+          </span>
+          <span class="text-white-50 d-none d-sm-inline">|</span>
+          <span class="badge bg-dark text-light border border-secondary px-2 py-1">ISO 9001:2026 &amp; ISO 27001</span>
+          <span class="badge bg-success px-2 py-1">
+            <i class="ti tabler-bolt me-1"></i>{{ __('รันเลขคำขออัตโนมัติ') }}
+          </span>
+        </div>
+        <h2 class="fw-bold text-white mb-2 hero-title-main" style="letter-spacing: -0.5px;">
+          {{ __('ขอดำเนินการขึ้นทะเบียนเอกสาร') }}
+          <span class="text-warning fw-normal hero-title-sub"> (DAR Registration)</span>
+        </h2>
+        <p class="text-white-50 mb-0 fs-6 lh-base hero-desc" style="max-width: 820px;">
+          {{ __('แบบฟอร์มขอดำเนินการด้านเอกสารสารสนเทศ คำขอขึ้นทะเบียนใหม่ ขอแก้ไขปรับปรุง หรือขอยกเลิกเอกสารในระบบบริหารคุณภาพ QMES พร้อมส่งเข้าสู่กระบวนการพิจารณาอนุมัติตามสายงาน') }}
+        </p>
+      </div>
+
+      <div class="col-lg-3 text-lg-end mt-3 mt-lg-0">
+        <div class="hero-counter-box d-inline-flex flex-column align-items-lg-end p-3 rounded-3" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);">
+          <div>
+            <span class="text-white-50 small mb-1 d-block">{{ __('รหัสคำขอถัดไป (DAR Number)') }}</span>
+            <span class="text-success small fw-medium">
+              <i class="ti tabler-clock-record me-1"></i>{{ __('ร่างคำขอ (Draft)') }}
+            </span>
+          </div>
+          <div class="display-6 fw-bold text-warning mb-0 font-monospace">{{ $nextDarNo ?? '26/0001' }}</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</header>
+
+<div class="dar-page-wrapper">
+
+  <form id="frontDarForm" action="{{ route('front-dar-registration-store') }}" method="POST" enctype="multipart/form-data">
+    @csrf
+
+    <div class="row g-4">
+
+      <!-- LEFT COLUMN (Form Sections) -->
+      <div class="col-lg-8">
+
+        <!-- 1. ประเภทคำขอ (Request Type) -->
+        <div class="card dar-card mb-4" id="section-step-1">
+          <div class="card-header py-3 d-flex align-items-center justify-content-between">
+            <h5 class="card-title mb-0 d-flex align-items-center fw-bold text-dark fs-6">
+              <span class="step-section-badge">1</span>
+              ประเภทคำขอ (Request Type)
+            </h5>
+            <span class="text-danger small fw-semibold">* จำเป็นต้องเลือก</span>
+          </div>
+          <div class="card-body pt-3">
+            <div class="row g-3">
+              
+              <!-- Option 1: New Document -->
+              <div class="col-md-4">
+                <input class="d-none" type="radio" name="requestType" id="typeNew" value="new" checked>
+                <label class="dar-type-card" for="typeNew">
+                  <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="icon-box" style="background: rgba(255, 159, 67, 0.12); color: #ff9f43;">
+                      <i class="ti tabler-file-plus"></i>
+                    </div>
+                    <div class="check-circle">
+                      <i class="ti tabler-check"></i>
+                    </div>
+                  </div>
+                  <h6 class="fw-bold text-dark mb-1">New Document</h6>
+                  <span class="badge mb-2" style="background-color: rgba(255, 159, 67, 0.15); color: #d97706; font-weight: 600; font-size: 0.72rem;">ขึ้นทะเบียนใหม่</span>
+                  <p class="text-muted small mb-0 lh-sm" style="font-size: 0.78rem;">สำหรับเอกสารฉบับใหม่ที่ยังไม่เคยมีรหัสในระบบ QMES</p>
+                </label>
+              </div>
+
+              <!-- Option 2: Revise Document -->
+              <div class="col-md-4">
+                <input class="d-none" type="radio" name="requestType" id="typeRevise" value="revise">
+                <label class="dar-type-card" for="typeRevise">
+                  <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="icon-box" style="background: rgba(255, 159, 67, 0.12); color: #ff9f43;">
+                      <i class="ti tabler-file-pencil"></i>
+                    </div>
+                    <div class="check-circle">
+                      <i class="ti tabler-check"></i>
+                    </div>
+                  </div>
+                  <h6 class="fw-bold text-dark mb-1">Revise Document</h6>
+                  <span class="badge mb-2" style="background-color: rgba(255, 159, 67, 0.15); color: #d97706; font-weight: 600; font-size: 0.72rem;">แก้ไข / ปรับปรุง</span>
+                  <p class="text-muted small mb-0 lh-sm" style="font-size: 0.78rem;">มีเอกสารเดิมในระบบ ต้องการปรับแก้เนื้อหาหรือออก Rev. ใหม่</p>
+                </label>
+              </div>
+
+              <!-- Option 3: Cancel Document -->
+              <div class="col-md-4">
+                <input class="d-none" type="radio" name="requestType" id="typeCancel" value="cancel">
+                <label class="dar-type-card" for="typeCancel">
+                  <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="icon-box" style="background: rgba(234, 84, 85, 0.12); color: #ea5455;">
+                      <i class="ti tabler-file-x"></i>
+                    </div>
+                    <div class="check-circle">
+                      <i class="ti tabler-check"></i>
+                    </div>
+                  </div>
+                  <h6 class="fw-bold text-dark mb-1">Cancel Document</h6>
+                  <span class="badge mb-2" style="background-color: rgba(234, 84, 85, 0.15); color: #ea5455; font-weight: 600; font-size: 0.72rem;">ขอยกเลิกใช้งาน</span>
+                  <p class="text-muted small mb-0 lh-sm" style="font-size: 0.78rem;">ขอยกเลิกเอกสารเดิมที่ล้าสมัย หรือยุติกระบวนการใช้งานแล้ว</p>
+                </label>
+              </div>
+
+            </div>
+
+            <!-- Dynamic Field: Select Existing Document (Shows when Revise or Cancel is selected) -->
+            <div id="existingDocSection" class="mt-3 p-3 rounded-3 bg-light border border-dashed" style="display: none;">
+              <div class="d-flex align-items-center mb-2">
+                <i class="ti tabler-file-search text-warning me-2 fs-5"></i>
+                <label class="form-label fw-bold mb-0 text-dark">
+                  เลือกเอกสารเดิมที่ต้องการดำเนินการ <span class="text-danger">*</span>
+                </label>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-8">
+                  <select class="form-select" id="existingDocSelect" name="existing_doc">
+                    <option value="">-- ค้นหารหัสเอกสารหรือชื่อเอกสารเดิมที่มีผลบังคับใช้ --</option>
+                    <option value="DC-PR-001" data-rev="Rev. 02" data-name="ขั้นตอนการควบคุมเอกสารสารสนเทศ">DC-PR-001 : ขั้นตอนการควบคุมเอกสารสารสนเทศ (Rev.02 - มีผลบังคับใช้)</option>
+                    <option value="QA-WI-015" data-rev="Rev. 01" data-name="วิธีปฏิบัติงานการตรวจสอบคุณภาพสินค้า">QA-WI-015 : วิธีปฏิบัติงานการตรวจสอบคุณภาพสินค้า (Rev.01 - มีผลบังคับใช้)</option>
+                    <option value="PR-POL-003" data-rev="Rev. 00" data-name="นโยบายการจัดซื้อจัดจ้าง">PR-POL-003 : นโยบายการจัดซื้อจัดจ้าง (Rev.00 - มีผลบังคับใช้)</option>
+                    <option value="IT-SOP-002" data-rev="Rev. 03" data-name="มาตรการความปลอดภัยสารสนเทศ ISO 27001">IT-SOP-002 : มาตรการความปลอดภัยสารสนเทศ ISO 27001 (Rev.03 - มีผลบังคับใช้)</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <div class="input-group">
+                    <span class="input-group-text bg-white text-muted">Rev. ปัจจุบัน</span>
+                    <input type="text" class="form-control bg-white" id="currentRevDisplay" name="rev_no" value="-" readonly>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 2. ข้อมูลเอกสาร (Document Information) -->
+        <div class="card dar-card mb-4" id="section-step-2">
+          <div class="card-header py-3">
+            <h5 class="card-title mb-0 d-flex align-items-center fw-bold text-dark fs-6">
+              <span class="step-section-badge">2</span>
+              ข้อมูลเอกสาร (Document Information)
+            </h5>
+          </div>
+          <div class="card-body pt-3">
+            <div class="row g-3">
+
+              <!-- Document Name -->
+              <div class="col-12">
+                <label class="form-label fw-semibold">ชื่อเอกสาร (Document Name) <span class="text-danger">*</span></label>
+                <div class="input-group input-group-merge">
+                  <span class="input-group-text"><i class="ti tabler-file-description"></i></span>
+                  <input type="text" id="docNameInput" name="doc_name" class="form-control"
+                    placeholder="กรอกชื่อเอกสาร เช่น Procedure การควบคุมเอกสารสารสนเทศ" required>
+                </div>
+              </div>
+
+              <!-- Document Type & Owner -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">ประเภทเอกสาร (Type) <span class="text-danger">*</span></label>
+                <select class="form-select" id="docTypeSelect" name="doc_type" required>
+                  <option value="">-- เลือกประเภทเอกสาร --</option>
+                  <option value="DC (Document Control)">Document Control (DC)</option>
+                  <option value="PR (Procedure)">Procedure (PR)</option>
+                  <option value="WI (Work Instruction)">Work Instruction (WI)</option>
+                  <option value="FM (Form)">Form (FM)</option>
+                  <option value="PO (Policy)">Policy (PO)</option>
+                  <option value="QM (Quality Manual)">Quality Manual (QM)</option>
+                  <option value="SD (Standard Drawing)">Standard Drawing (SD)</option>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">เจ้าของเอกสาร (Document Owner) <span class="text-danger">*</span></label>
+                <div class="input-group input-group-merge">
+                  <span class="input-group-text"><i class="ti tabler-user"></i></span>
+                  <input type="text" class="form-control bg-light" name="owner" value="{{ auth()->check() ? auth()->user()->name : 'กิตติพัฒน์ มานุช' }}" readonly>
+                </div>
+              </div>
+
+              <!-- Department & Plant -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">
+                  <i class="ti tabler-building text-primary me-1"></i>แผนก / หน่วยงาน (Department) <span class="text-danger">*</span>
+                </label>
+                <select class="form-select select2" name="department" id="departmentSelect" required>
+                  <option value="">-- เลือกรหัสและชื่อหน่วยงาน (Database: appkml_qms) --</option>
+                  @if(isset($qmsDepartments) && $qmsDepartments->isNotEmpty())
+                    @php
+                      $mainDepts = $qmsDepartments->where('is_main', true);
+                      $subDepts = $qmsDepartments->where('is_main', false);
+                    @endphp
+                    <optgroup label="🏢 หน่วยงานหลัก (Main Departments - 27 แผนกมาตรฐาน)">
+                      @foreach($mainDepts as $d)
+                        <option value="{{ $d->code }}">
+                          [{{ $d->code }}] {{ $d->name }} @if(!empty($d->name_th))({{ $d->name_th }})@endif
+                        </option>
+                      @endforeach
+                    </optgroup>
+                    @if($subDepts->isNotEmpty())
+                      <optgroup label="📂 ส่วนงานย่อย / ฝ่ายสนับสนุน (Sub-sections)">
+                        @foreach($subDepts as $d)
+                          <option value="{{ $d->code }}">
+                            [{{ $d->code }}] {{ $d->name }} @if(!empty($d->name_th))({{ $d->name_th }})@endif
+                          </option>
+                        @endforeach
+                      </optgroup>
+                    @endif
+                  @elseif(isset($departments))
+                    @foreach($departments as $code => $label)
+                      <option value="{{ $code }}">{{ $label }}</option>
+                    @endforeach
+                  @endif
+                </select>
+                <small class="text-muted" style="font-size: 0.75rem;">อ้างอิงตารางแสดงชื่อแผนกและรหัสย่อ (appkml_qms)</small>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">โรงงาน / ไซต์ (Plant) <span class="text-danger">*</span></label>
+                <select class="form-select" name="plant" required>
+                  <option value="">-- เลือกโรงงาน --</option>
+                  <option selected value="All Factories (ทุกโรงงาน)">All Factories (ทุกโรงงาน)</option>
+                  <option value="Factory 1 (โรงงาน 1)">Factory 1 (โรงงาน 1)</option>
+                  <option value="Factory 2 (โรงงาน 2)">Factory 2 (โรงงาน 2)</option>
+                  <option value="Factory 3 (โรงงาน 3)">Factory 3 (โรงงาน 3)</option>
+                </select>
+              </div>
+
+              <!-- Target Effective Date & Related QMS Code -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">วันที่ต้องการให้มีผล (Target Effective Date)</label>
+                <div class="input-group input-group-merge">
+                  <span class="input-group-text"><i class="ti tabler-calendar"></i></span>
+                  <input type="date" class="form-control" name="target_effective_date" value="{{ date('Y-m-d', strtotime('+7 days')) }}">
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label fw-semibold mb-0">เอกสารที่เกี่ยวข้อง (Related QMES Code)</label>
+                  <span id="codeCheckStatusBadge" class="badge bg-label-secondary small d-none" style="font-size: 0.72rem;">ตรวจสอบเรียลไทม์</span>
+                </div>
+                <div class="input-group input-group-merge">
+                  <span class="input-group-text"><i class="ti tabler-link"></i></span>
+                  <input type="text" id="relatedQmsCodeInput" class="form-control" name="related_qms_code" placeholder="เช่น QM-001, DC-WI-004" autocomplete="off">
+                  <span class="input-group-text d-none" id="codeCheckSpinner">
+                    <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                  </span>
+                </div>
+                <div id="qmsCodeFeedback" class="mt-1" style="min-height: 20px;"></div>
+              </div>
+
+              <!-- Reason for Request -->
+              <div class="col-12">
+                <label class="form-label fw-semibold">เหตุผลและความจำเป็น (Reason for Request) <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="reason_for_request" rows="3"
+                  placeholder="ระบุเหตุผลในการขอขึ้นทะเบียน/แก้ไข/ยกเลิก เช่น ปรับปรุงให้สอดคล้องกับมาตรฐาน ISO 9001:2026 ข้อกำหนด 7.5"
+                  required></textarea>
+              </div>
+
+              <!-- Change Description -->
+              <div class="col-12">
+                <label class="form-label fw-semibold">รายละเอียดการเปลี่ยนแปลง (Change Description)</label>
+                <textarea class="form-control" name="change_description" rows="2"
+                  placeholder="ระบุจุดแก้ไขหรือเนื้อหาที่เพิ่ม/ตัดทอนโดยสังเขป (ถ้ามี)"></textarea>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Upload ไฟล์เอกสาร (File Attachments) -->
+        <div class="card dar-card mb-4" id="section-step-3">
+          <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0 d-flex align-items-center fw-bold text-dark fs-6">
+              <span class="step-section-badge">3</span>
+              Upload ไฟล์เอกสาร (File Attachments)
+            </h5>
+            <span class="badge" style="background-color: #fff3e0; color: #ea580c; border: 1px solid #fed7aa; font-weight: 600; font-size: 0.75rem;">รองรับ PDF, DOCX, XLSX</span>
+          </div>
+          <div class="card-body pt-3">
+            <!-- Dropzone Area -->
+            <input type="file" id="darFileInput" name="attachments[]" class="d-none" multiple
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg">
+            <div class="dar-dropzone" id="darDropzone" onclick="document.getElementById('darFileInput').click()">
+              <div class="upload-icon-bubble">
+                <i class="ti tabler-cloud-upload"></i>
+              </div>
+              <h6 class="fw-bold mb-1 text-dark">ลากและวางไฟล์เอกสารที่นี่ หรือ <span class="text-warning text-decoration-underline" style="color: #ea580c !important;">คลิกเพื่อเลือกไฟล์</span></h6>
+              <p class="text-muted small mb-2">รองรับไฟล์: <strong>PDF, DOCX, XLSX, JPG, PNG</strong></p>
+              <span class="badge bg-label-secondary px-3 py-1 text-muted" style="background-color: #f1f2f4; font-size: 0.72rem;">ขนาดสูงสุด 20 MB ต่อไฟล์</span>
+            </div>
+
+            <!-- Uploaded Files Preview List (Real Files Dynamic Container) -->
+            <div class="mt-3" id="fileListContainer">
+              <!-- Populated dynamically via JavaScript with real selected files -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Action Buttons Bar -->
+        <div class="card dar-card mb-4" id="section-step-4">
+          <div class="card-body py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <button type="button" class="btn btn-label-secondary w-100 w-sm-auto mb-2 mb-sm-0" style="background-color: #f1f2f4; color: #5d596c; border: 1px solid #dbdade; font-size: 0.88rem;">
+              <i class="ti tabler-device-floppy me-1"></i>บันทึก Draft ชั่วคราว
+            </button>
+            <div class="d-flex gap-2 w-100 w-sm-auto justify-content-end">
+              <a href="{{ route('front-dar-tracking') }}" class="btn btn-outline-danger px-3 flex-grow-1 flex-sm-grow-0" style="font-size: 0.88rem;">
+                <i class="ti tabler-x me-1"></i>ยกเลิก
+              </a>
+              <button type="submit" id="btnSubmitDar" class="btn btn-submit-dar d-inline-flex align-items-center justify-content-center flex-grow-1 flex-sm-grow-0">
+                <i class="ti tabler-send me-1"></i>ส่งคำขอ DAR (Submit)
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN (Sidebar Guidelines & Workflow) -->
+      <div class="col-lg-4">
+
+        <!-- Guideline Card: ข้อมูลและเงื่อนไขการส่งคำขอ -->
+        <div class="card dar-card mb-4">
+          <div class="card-header py-3">
+            <h6 class="card-title mb-0 d-flex align-items-center text-dark fw-bold" style="font-size: 0.92rem;">
+              <i class="ti tabler-info-circle me-2 text-info fs-5"></i>
+              ข้อมูลและเงื่อนไขการส่งคำขอ
+            </h6>
+          </div>
+          <div class="card-body pt-3">
+            <!-- DAR Auto-Run Alert (Yellow) -->
+            <div class="alert mb-3 p-3 d-flex align-items-start gap-2" style="background-color: #fff9db; border: 1px solid #ffe066; color: #856404; border-radius: 8px;">
+              <i class="ti tabler-clock-record fs-4 mt-1 text-warning"></i>
+              <div class="small lh-base">
+                <strong>DAR Number</strong> จะถูกสร้างและรันเลขอัตโนมัติทันทีหลังท่านกด <strong>Submit</strong>
+              </div>
+            </div>
+
+            <!-- Bullet List with Green Checkmarks -->
+            <ul class="list-unstyled mb-0">
+              <li class="d-flex align-items-center mb-2 small text-secondary">
+                <i class="ti tabler-circle-check text-success me-2 fs-5 flex-shrink-0"></i>
+                <span>ระบบจะส่งแจ้งเตือน Notification ให้ผู้ตรวจทานทันที</span>
+              </li>
+              <li class="d-flex align-items-center mb-2 small text-secondary">
+                <i class="ti tabler-circle-check text-success me-2 fs-5 flex-shrink-0"></i>
+                <span>ติดตามขั้นตอนและประวัติการอนุมัติได้แบบ Real-time</span>
+              </li>
+              <li class="d-flex align-items-center mb-2 small text-secondary">
+                <i class="ti tabler-circle-check text-success me-2 fs-5 flex-shrink-0"></i>
+                <span>บันทึก Audit Trail ทุกการเปลี่ยนแปลงตามมาตรฐาน ISO</span>
+              </li>
+              <li class="d-flex align-items-center small text-secondary">
+                <i class="ti tabler-circle-check text-success me-2 fs-5 flex-shrink-0"></i>
+                <span>QMES Code จะถูกออกให้อัตโนมัติหลัง CEO อนุมัติ</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Workflow Card: ขั้นตอนการอนุมัติ (Workflow) -->
+        <div class="card dar-card">
+          <div class="card-header py-3">
+            <h6 class="card-title mb-0 d-flex align-items-center text-dark fw-bold" style="font-size: 0.92rem;">
+              <i class="ti tabler-git-branch me-2 text-warning fs-5"></i>
+              ขั้นตอนการอนุมัติ (Workflow)
+            </h6>
+          </div>
+          <div class="card-body pt-3">
+            <ul class="workflow-timeline">
+
+              <!-- Step 1 Originator (Current) -->
+              <li class="workflow-item active">
+                <span class="workflow-point"></span>
+                <div class="workflow-content">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <h6 class="fw-bold mb-0 text-warning" style="color: #ea580c !important;">1. Originator (ผู้ขอ)</h6>
+                    <span class="badge" style="background-color: #f59e0b; color: #ffffff; font-size: 0.65rem; padding: 0.25rem 0.5rem;">กำลังทำรายการ</span>
+                  </div>
+                  <small>กรอกข้อมูลและแนบไฟล์เพื่อส่งคำขอ</small>
+                </div>
+              </li>
+
+              <!-- Step 2 HA Review -->
+              <li class="workflow-item">
+                <span class="workflow-point"></span>
+                <div class="workflow-content">
+                  <h6 class="fw-semibold mb-0 text-dark">2. HA Review</h6>
+                  <small>ตรวจสอบความถูกต้องและรูปแบบเอกสาร</small>
+                </div>
+              </li>
+
+              <!-- Step 3 QMR Approval -->
+              <li class="workflow-item">
+                <span class="workflow-point"></span>
+                <div class="workflow-content">
+                  <h6 class="fw-semibold mb-0 text-dark">3. QMR Approval</h6>
+                  <small>พิจารณาอนุมัติตามระบบบริหารคุณภาพ</small>
+                </div>
+              </li>
+
+              <!-- Step 4 CEO Approval -->
+              <li class="workflow-item">
+                <span class="workflow-point"></span>
+                <div class="workflow-content">
+                  <h6 class="fw-semibold mb-0 text-dark">4. CEO Approval</h6>
+                  <small>อนุมัติขั้นสุดท้ายสำหรับการบังคับใช้</small>
+                </div>
+              </li>
+
+              <!-- Step 5 QMES Code & Publish -->
+              <li class="workflow-item">
+                <span class="workflow-point"></span>
+                <div class="workflow-content">
+                  <h6 class="fw-semibold mb-0 text-dark">5. QMES Code &amp; Publish</h6>
+                  <small>สร้างรหัสเอกสารอัตโนมัติและเผยแพร่</small>
+                </div>
+              </li>
+
+              <!-- Step 6 Distribution -->
+              <li class="workflow-item">
+                <span class="workflow-point"></span>
+                <div class="workflow-content">
+                  <h6 class="fw-semibold mb-0 text-dark">6. แจกจ่าย &amp; รับทราบ</h6>
+                  <small>ส่งมอบให้แผนกที่เกี่ยวข้องลงนามรับทราบ</small>
+                </div>
+              </li>
+
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </form>
+
+</div>
+@endsection
+
+@section('page-script')
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const radioInputs = document.querySelectorAll('input[name="requestType"]');
+    const existingDocSection = document.getElementById('existingDocSection');
+    const existingDocSelect = document.getElementById('existingDocSelect');
+    const currentRevDisplay = document.getElementById('currentRevDisplay');
+    const docNameInput = document.getElementById('docNameInput');
+    const form = document.getElementById('frontDarForm');
+    const fileInput = document.getElementById('darFileInput');
+    const fileListContainer = document.getElementById('fileListContainer');
+    const dropzone = document.getElementById('darDropzone');
+
+    // Dynamic Request Type logic
+    function handleRequestTypeChange() {
+      const selected = document.querySelector('input[name="requestType"]:checked')?.value;
+      if (selected === 'revise' || selected === 'cancel') {
+        existingDocSection.style.display = 'block';
+      } else {
+        existingDocSection.style.display = 'none';
+      }
+    }
+
+    radioInputs.forEach(radio => {
+      radio.addEventListener('change', handleRequestTypeChange);
+    });
+
+    // Populate data when selecting existing document
+    if (existingDocSelect) {
+      existingDocSelect.addEventListener('change', function () {
+        const selectedOpt = this.options[this.selectedIndex];
+        if (selectedOpt && selectedOpt.value) {
+          const rev = selectedOpt.getAttribute('data-rev') || 'Rev. 01';
+          const name = selectedOpt.getAttribute('data-name') || '';
+          currentRevDisplay.value = rev;
+          if (name && (!docNameInput.value || docNameInput.value.trim() === '')) {
+            docNameInput.value = name;
+          }
+        } else {
+          currentRevDisplay.value = '-';
+        }
+      });
+    }
+
+    // --- REAL FILE ATTACHMENTS MANAGER ---
+    let dtStorage = new DataTransfer();
+
+    function formatFileSize(bytes) {
+      if (!bytes || bytes === 0) return '0 KB';
+      if (bytes < 1048576) {
+        return (bytes / 1024).toFixed(1) + ' KB';
+      }
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function getFileIcon(filename) {
+      const ext = filename.split('.').pop().toLowerCase();
+      if (ext === 'pdf') {
+        return { icon: 'ti tabler-file-type-pdf', bg: '#ffe5e5', color: '#ea5455' };
+      } else if (['doc', 'docx'].includes(ext)) {
+        return { icon: 'ti tabler-file-type-doc', bg: '#e8f2ff', color: '#00cfe8' };
+      } else if (['xls', 'xlsx'].includes(ext)) {
+        return { icon: 'ti tabler-file-spreadsheet', bg: '#e8fadf', color: '#28c76f' };
+      } else if (['png', 'jpg', 'jpeg'].includes(ext)) {
+        return { icon: 'ti tabler-photo', bg: '#f3e8ff', color: '#7367f0' };
+      }
+      return { icon: 'ti tabler-file', bg: '#f1f2f4', color: '#6e6b7b' };
+    }
+
+    function renderFileList() {
+      if (!fileListContainer) return;
+      fileListContainer.innerHTML = '';
+
+      if (dtStorage.files.length === 0) {
+        fileListContainer.innerHTML = `
+          <div class="text-center py-3 text-muted small border rounded-3 bg-light bg-opacity-50" id="emptyFilePlaceholder">
+            <i class="ti tabler-paperclip me-1 text-secondary"></i>ยังไม่มีไฟล์แนบ (คลิกกล่องด้านบนเพื่อเลือกไฟล์จากเครื่องคอมพิวเตอร์ของคุณ)
+          </div>
+        `;
+        return;
+      }
+
+      Array.from(dtStorage.files).forEach((file, idx) => {
+        const fileStyle = getFileIcon(file.name);
+        const sizeFormatted = formatFileSize(file.size);
+
+        const div = document.createElement('div');
+        div.className = 'd-flex align-items-center justify-content-between p-3 rounded-3 bg-white border shadow-xs mb-2';
+        div.innerHTML = `
+          <div class="d-flex align-items-center gap-3 min-w-0">
+            <div class="avatar avatar-sm rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background-color: ${fileStyle.bg}; color: ${fileStyle.color};">
+              <i class="${fileStyle.icon} fs-3"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="mb-0 small fw-bold text-dark text-truncate" title="${file.name}">${file.name}</p>
+              <small class="text-muted" style="font-size: 0.75rem;">ขนาด: <strong>${sizeFormatted}</strong> &bull; ชนิด: <strong>${file.name.split('.').pop().toUpperCase()}</strong> &bull; พร้อมอัปโหลดจริง</small>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <span class="badge small" style="background-color: #e8fadf; color: #28c76f; font-weight: 600;"><i class="ti tabler-check me-1"></i>พร้อมส่ง</span>
+            <button type="button" class="btn btn-sm btn-icon btn-outline-danger border-0" onclick="removeAttachedFile(${idx})" title="ลบไฟล์นี้"><i class="ti tabler-trash fs-5"></i></button>
+          </div>
+        `;
+        fileListContainer.appendChild(div);
+      });
+    }
+
+    window.removeAttachedFile = function(indexToRemove) {
+      const newDt = new DataTransfer();
+      Array.from(dtStorage.files).forEach((file, idx) => {
+        if (idx !== indexToRemove) {
+          newDt.items.add(file);
+        }
+      });
+      dtStorage = newDt;
+      if (fileInput) fileInput.files = dtStorage.files;
+      renderFileList();
+    };
+
+    function handleNewFiles(newFiles) {
+      if (!newFiles || newFiles.length === 0) return;
+      Array.from(newFiles).forEach(file => {
+        const alreadyExists = Array.from(dtStorage.files).some(f => f.name === file.name && f.size === file.size);
+        if (!alreadyExists) {
+          dtStorage.items.add(file);
+        }
+      });
+      if (fileInput) fileInput.files = dtStorage.files;
+      renderFileList();
+    }
+
+    // Dropzone Drag and Drop
+    if (dropzone && fileInput) {
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.style.borderColor = '#ea580c';
+          dropzone.style.backgroundColor = 'rgba(234, 88, 12, 0.05)';
+        }, false);
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.style.borderColor = '#7367f0';
+          dropzone.style.backgroundColor = 'rgba(115, 103, 240, 0.02)';
+        }, false);
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length > 0) {
+          handleNewFiles(dt.files);
+        }
+      });
+
+      fileInput.addEventListener('change', function () {
+        if (this.files && this.files.length > 0) {
+          handleNewFiles(this.files);
+        }
+      });
+    }
+
+    // Initialize clean file list
+    renderFileList();
+
+    // Real-time Check for Related QMS Code (Duplicate validation)
+    const relatedCodeInput = document.getElementById('relatedQmsCodeInput');
+    const codeFeedback = document.getElementById('qmsCodeFeedback');
+    const codeSpinner = document.getElementById('codeCheckSpinner');
+    const codeBadge = document.getElementById('codeCheckStatusBadge');
+    const submitBtn = document.getElementById('btnSubmitDar');
+    let codeCheckTimeout = null;
+    let isCodeDuplicate = false;
+
+    function getCurrentRequestType() {
+      const checkedRadio = document.querySelector('input[name="requestType"]:checked');
+      return checkedRadio ? checkedRadio.value : 'new';
+    }
+
+    function checkRelatedCodeRealTime() {
+      if (!relatedCodeInput) return;
+      const code = relatedCodeInput.value.trim();
+      const reqType = getCurrentRequestType();
+
+      // Clear previous timer
+      if (codeCheckTimeout) clearTimeout(codeCheckTimeout);
+
+      if (!code) {
+        relatedCodeInput.classList.remove('is-invalid', 'is-valid');
+        if (codeFeedback) codeFeedback.innerHTML = '';
+        if (codeSpinner) codeSpinner.classList.add('d-none');
+        if (codeBadge) codeBadge.classList.add('d-none');
+        isCodeDuplicate = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.removeAttribute('title');
+        }
+        return;
+      }
+
+      // If not "new" (e.g. revise or cancel), duplicate code is allowed/expected
+      if (reqType !== 'new') {
+        relatedCodeInput.classList.remove('is-invalid');
+        relatedCodeInput.classList.add('is-valid');
+        if (codeFeedback) {
+          codeFeedback.innerHTML = '<span class="text-info small d-flex align-items-center gap-1"><i class="ti tabler-info-circle"></i> อ้างอิงรหัสเอกสารเดิมสำหรับคำขอนี้</span>';
+        }
+        if (codeBadge) {
+          codeBadge.classList.remove('d-none', 'bg-label-danger');
+          codeBadge.classList.add('bg-label-info');
+          codeBadge.innerText = 'อ้างอิงเอกสารเดิม';
+        }
+        isCodeDuplicate = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.removeAttribute('title');
+        }
+        return;
+      }
+
+      // Show spinner & badge
+      if (codeSpinner) codeSpinner.classList.remove('d-none');
+      if (codeBadge) {
+        codeBadge.classList.remove('d-none', 'bg-label-danger', 'bg-label-success', 'bg-label-info');
+        codeBadge.classList.add('bg-label-secondary');
+        codeBadge.innerText = 'กำลังตรวจสอบ...';
+      }
+
+      codeCheckTimeout = setTimeout(() => {
+        fetch(`{{ route('front-dar-check-code') }}?code=${encodeURIComponent(code)}`)
+          .then(res => res.json())
+          .then(data => {
+            if (codeSpinner) codeSpinner.classList.add('d-none');
+
+            if (data.exists) {
+              isCodeDuplicate = true;
+              relatedCodeInput.classList.add('is-invalid');
+              relatedCodeInput.classList.remove('is-valid');
+              
+              if (codeBadge) {
+                codeBadge.classList.remove('bg-label-secondary', 'bg-label-success');
+                codeBadge.classList.add('bg-label-danger');
+                codeBadge.innerText = 'พบรหัสซ้ำในระบบ';
+              }
+
+              if (codeFeedback) {
+                codeFeedback.innerHTML = `
+                  <div class="alert alert-danger py-1.5 px-2 mb-0 small d-flex align-items-center gap-2 rounded-2 mt-1" style="font-size: 0.8rem; background-color: #fef2f2; border: 1px solid #fecaca; color: #dc2626;">
+                    <i class="ti tabler-alert-triangle fs-5 flex-shrink-0"></i>
+                    <div>
+                      <strong class="d-block">ไม่สามารถใช้รหัสนี้ได้: ${data.message}</strong>
+                      <span class="text-muted" style="font-size: 0.75rem;">สถานะ: ${data.status} &bull; ระบบไม่อนุญาตให้ยื่นคำขอซ้ำ</span>
+                    </div>
+                  </div>
+                `;
+              }
+
+              // Disable Submit Button Real-time
+              if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.setAttribute('title', 'ไม่สามารถส่งคำขอได้ เนื่องจากรหัสเอกสารซ้ำในระบบ');
+              }
+            } else {
+              isCodeDuplicate = false;
+              relatedCodeInput.classList.remove('is-invalid');
+              relatedCodeInput.classList.add('is-valid');
+
+              if (codeBadge) {
+                codeBadge.classList.remove('bg-label-secondary', 'bg-label-danger');
+                codeBadge.classList.add('bg-label-success');
+                codeBadge.innerText = 'รหัสสามารถใช้งานได้';
+              }
+
+              if (codeFeedback) {
+                codeFeedback.innerHTML = `
+                  <div class="text-success small d-flex align-items-center gap-1 mt-1" style="font-size: 0.8rem; font-weight: 500;">
+                    <i class="ti tabler-circle-check fs-6"></i> รหัสเอกสารนี้สามารถใช้งานได้ (ยังไม่มีในระบบ)
+                  </div>
+                `;
+              }
+
+              // Enable Submit Button
+              if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.removeAttribute('title');
+              }
+            }
+          })
+          .catch(err => {
+            if (codeSpinner) codeSpinner.classList.add('d-none');
+            console.error('Code check error:', err);
+          });
+      }, 350);
+    }
+
+    if (relatedCodeInput) {
+      relatedCodeInput.addEventListener('input', checkRelatedCodeRealTime);
+      relatedCodeInput.addEventListener('change', checkRelatedCodeRealTime);
+    }
+
+    // When requestType changes, re-evaluate
+    typeRadios.forEach(radio => {
+      radio.addEventListener('change', function() {
+        checkRelatedCodeRealTime();
+      });
+    });
+
+    // Submit handler & validation
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        if (isCodeDuplicate && getCurrentRequestType() === 'new') {
+          e.preventDefault();
+          alert('ไม่สามารถส่งคำขอได้ เนื่องจากรหัสเอกสารที่เกี่ยวข้องซ้ำกับในระบบ กรุณาตรวจสอบหรือเปลี่ยนรหัสเอกสาร');
+          if (relatedCodeInput) relatedCodeInput.focus();
+          return false;
+        }
+
+        const btn = submitBtn || form.querySelector('button[type="submit"]');
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังส่งคำขอ DAR...';
+        }
+      });
+    }
+  });
+</script>
+@endsection

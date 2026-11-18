@@ -1,0 +1,832 @@
+<?php
+
+namespace App\Http\Controllers\pages;
+
+use App\Http\Controllers\Controller;
+use App\Services\PortalContentService;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Auth;
+
+use App\Modules\DAR\Services\DarService;
+use App\Services\ComplaintService;
+
+class FrontController extends Controller
+{
+    protected PortalContentService $contentService;
+    protected DarService $darService;
+    protected ComplaintService $complaintService;
+
+    public function __construct(
+        PortalContentService $contentService,
+        DarService $darService,
+        ?ComplaintService $complaintService = null
+    ) {
+        $this->contentService = $contentService;
+        $this->darService = $darService;
+        $this->complaintService = $complaintService ?: new ComplaintService();
+    }
+    public function index()
+    {
+        // Overview Stats
+        $stats = [
+            'active_docs' => 348,
+            'new_this_month' => 18,
+            'pending_dar' => 12,
+            'ack_rate' => 98.6,
+        ];
+
+        // News & Announcements
+        $newsList = [
+            [
+                'id' => 1,
+                'category' => 'announcement',
+                'category_label' => 'ประกาศบังคับใช้',
+                'category_badge' => 'primary',
+                'title' => 'ประกาศเริ่มใช้งาน Procedure การควบคุมข้อมูลสารสนเทศและเอกสารอิเล็กทรอนิกส์ (Rev.03)',
+                'excerpt' => 'สอดคล้องตามมาตรฐาน ISO 9001:2026 ข้อกำหนด 7.5 เอกสารมีผลบังคับใช้ตั้งแต่วันที่ 15 ตุลาคม 2026 ขอความร่วมมือทุกหน่วยงานศึกษาและลงนามรับทราบ',
+                'author' => 'Document Controller (DCC)',
+                'date' => '06 ต.ค. 2026',
+                'views' => 452,
+                'featured' => true,
+                'icon' => 'ti-file-certificate',
+                'image' => 'news-iso.jpg'
+            ],
+            [
+                'id' => 2,
+                'category' => 'audit',
+                'category_label' => 'ตรวจประเมินคุณภาพ',
+                'category_badge' => 'warning',
+                'title' => 'แจ้งกำหนดการ Internal Quality Audit ประจำไตรมาส 4/2026',
+                'excerpt' => 'แผนการสุ่มตรวจประเมินเอกสารและการปฏิบัติงานของฝ่าย QA, Production, IT และ HR ระหว่างวันที่ 20 - 24 ตุลาคม 2026 โปรดเตรียมเอกสารให้พร้อมรับตรวจ',
+                'author' => 'คณะกรรมการ QMR',
+                'date' => '04 ต.ค. 2026',
+                'views' => 318,
+                'featured' => false,
+                'icon' => 'ti-clipboard-check',
+                'image' => 'news-audit.jpg'
+            ],
+            [
+                'id' => 3,
+                'category' => 'training',
+                'category_label' => 'อบรม & สัมมนา',
+                'category_badge' => 'info',
+                'title' => 'เปิดรับสมัครอบรมหลักสูตร "การร่างและจัดทำ Work Instruction อย่างมีมาตรฐาน"',
+                'excerpt' => 'สำหรับหัวหน้าแผนก, วิศวกร และ Originator ผ่านระบบ Online Meeting ในวันพุธที่ 14 ตุลาคม 2026 เวลา 13:30 - 16:30 น.',
+                'author' => 'ฝ่ายพัฒนาบุคลากร (HRD)',
+                'date' => '02 ต.ค. 2026',
+                'views' => 275,
+                'featured' => false,
+                'icon' => 'ti-school',
+                'image' => 'news-training.jpg'
+            ],
+            [
+                'id' => 4,
+                'category' => 'form',
+                'category_label' => 'ปรับปรุงแบบฟอร์ม',
+                'category_badge' => 'success',
+                'title' => 'ยกเลิกแบบฟอร์มเดิม FM-QA-012 และเปลี่ยนมาใช้แบบฟอร์มบันทึกออนไลน์ FM-QA-015',
+                'excerpt' => 'เพื่อยกระดับ Paperless Intranet ทุกหน่วยงานสามารถดาวน์โหลด Template และเริ่มบันทึกผ่านระบบได้ตั้งแต่วันนี้เป็นต้นไป',
+                'author' => 'QA / QC Department',
+                'date' => '29 ก.ย. 2026',
+                'views' => 389,
+                'featured' => false,
+                'icon' => 'ti-file-text',
+                'image' => 'news-form.jpg'
+            ]
+        ];
+
+        // Latest Registered & Effective Documents (ขึ้นทะเบียนเอกสาร - เรียงข้อมูลล่าสุดขึ้นก่อน)
+        $registeredDocsAll = $this->getRegisteredDocuments();
+        $activeDocs = array_values(array_filter($registeredDocsAll, function ($d) {
+            $st = $d['status'] ?? '';
+            return ($d['is_current_version'] ?? 1) == 1 && !str_contains($st, 'ยกเลิก') && !str_contains($st, 'รอ');
+        }));
+        usort($activeDocs, function ($a, $b) {
+            $updA = !empty($a['updated_at']) ? strtotime($a['updated_at']) : 0;
+            $updB = !empty($b['updated_at']) ? strtotime($b['updated_at']) : 0;
+            if (abs($updB - $updA) > 120) {
+                return $updB <=> $updA;
+            }
+            $effA = 0;
+            if (!empty($a['effective_date'])) {
+                $dtA = \DateTime::createFromFormat('d/m/Y', $a['effective_date']) ?: @date_create($a['effective_date']);
+                $effA = $dtA ? $dtA->getTimestamp() : 0;
+            }
+            $effB = 0;
+            if (!empty($b['effective_date'])) {
+                $dtB = \DateTime::createFromFormat('d/m/Y', $b['effective_date']) ?: @date_create($b['effective_date']);
+                $effB = $dtB ? $dtB->getTimestamp() : 0;
+            }
+            if ($effB !== $effA) {
+                return $effB <=> $effA;
+            }
+            return ($b['id'] ?? 0) <=> ($a['id'] ?? 0);
+        });
+        $latestDocs = array_slice($activeDocs, 0, 5);
+
+        $newsList = $this->getAllNews();
+        $bgSettings = $this->contentService->getBackgroundSettings();
+
+        return view('content.front.index', [
+            'stats' => $stats,
+            'newsList' => $newsList,
+            'latestDocs' => $latestDocs,
+            'bgSettings' => $bgSettings['portal_hero'] ?? [],
+        ]);
+    }
+
+    /**
+     * ข่าวสารและประกาศทั้งหมด (All News & Announcements)
+     */
+    public function news(Request $request)
+    {
+        $allNews = $this->getAllNews();
+        $category = $request->query('category', 'all');
+        $search = trim($request->query('q', ''));
+        $year = $request->query('year', 'all');
+        $sort = $request->query('sort', 'latest');
+
+        $filteredNews = $allNews;
+
+        if ($category !== 'all') {
+            $filteredNews = array_filter($filteredNews, function ($item) use ($category) {
+                return $item['category'] === $category;
+            });
+        }
+
+        if (!empty($search)) {
+            $filteredNews = array_filter($filteredNews, function ($item) use ($search) {
+                return mb_stripos($item['title'], $search) !== false
+                    || mb_stripos($item['excerpt'], $search) !== false
+                    || mb_stripos($item['content'] ?? '', $search) !== false
+                    || mb_stripos($item['author'], $search) !== false;
+            });
+        }
+
+        if ($year !== 'all') {
+            $filteredNews = array_filter($filteredNews, function ($item) use ($year) {
+                return str_contains($item['date'] ?? '', $year);
+            });
+        }
+
+        // Sorting
+        $filteredNewsValues = array_values($filteredNews);
+        if ($sort === 'views') {
+            usort($filteredNewsValues, fn($a, $b) => ((int)($b['views'] ?? 0)) <=> ((int)($a['views'] ?? 0)));
+        } elseif ($sort === 'oldest') {
+            usort($filteredNewsValues, fn($a, $b) => ((int)($a['id'] ?? 0)) <=> ((int)($b['id'] ?? 0)));
+        } else {
+            // Default latest
+            usort($filteredNewsValues, fn($a, $b) => ((int)($b['id'] ?? 0)) <=> ((int)($a['id'] ?? 0)));
+        }
+
+        $categories = [
+            'all' => ['name' => 'ทั้งหมด', 'count' => count($allNews), 'icon' => 'tabler-menu-2'],
+            'effective' => ['name' => 'ประกาศบังคับใช้', 'count' => count(array_filter($allNews, fn($n) => $n['category'] === 'effective')), 'icon' => 'tabler-file-certificate'],
+            'training' => ['name' => 'การอบรมพัฒนา', 'count' => count(array_filter($allNews, fn($n) => $n['category'] === 'training')), 'icon' => 'tabler-school'],
+            'form' => ['name' => 'แบบฟอร์มใหม่', 'count' => count(array_filter($allNews, fn($n) => $n['category'] === 'form')), 'icon' => 'tabler-file-text'],
+            'audit' => ['name' => 'ตรวจประเมินคุณภาพ', 'count' => count(array_filter($allNews, fn($n) => $n['category'] === 'audit')), 'icon' => 'tabler-clipboard-check'],
+            'policy' => ['name' => 'นโยบายและกิจกรรม', 'count' => count(array_filter($allNews, fn($n) => $n['category'] === 'policy' || $n['category'] === 'executive')), 'icon' => 'tabler-building'],
+        ];
+
+        $featuredNews = array_values(array_filter($allNews, fn($n) => !empty($n['featured'])))[0] ?? $allNews[0];
+
+        // Pagination setup (6 items per page)
+        $perPage = 6;
+        $currentPage = Paginator::resolveCurrentPage('page') ?: 1;
+        $currentItems = array_slice($filteredNewsValues, ($currentPage - 1) * $perPage, $perPage);
+
+        $paginatedNews = new LengthAwarePaginator(
+            $currentItems,
+            count($filteredNewsValues),
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
+
+        $bgSettings = $this->contentService->getBackgroundSettings();
+
+        return view('content.front.news', [
+            'newsList' => $paginatedNews,
+            'featuredNews' => $featuredNews,
+            'categories' => $categories,
+            'currentCategory' => $category,
+            'searchQuery' => $search,
+            'currentYear' => $year,
+            'currentSort' => $sort,
+            'totalCount' => count($allNews),
+            'bgSettings' => $bgSettings['news_hero'] ?? [],
+        ]);
+    }
+
+    /**
+     * หน้ารายละเอียดข่าวเดี่ยว (Single News Detail)
+     */
+    public function newsDetail(Request $request, $id)
+    {
+        $allNews = $this->getAllNews();
+        $news = null;
+
+        foreach ($allNews as $item) {
+            if ($item['id'] == $id) {
+                $news = $item;
+                break;
+            }
+        }
+
+        if (!$news) {
+            $news = $allNews[0];
+        }
+
+        // นับเฉพาะการกดคลิกเข้ามาดู ไม่นับตอนรีโหลดหน้า (Exclude Reload via Session Validation)
+        $sessionKey = 'viewed_news_' . $news['id'];
+        if (!session()->has($sessionKey)) {
+            // บันทึก Session ป้องกันการนับซ้ำเมื่อผู้ใช้กด F5 หรือ Refresh หน้า
+            session()->put($sessionKey, now()->toDateTimeString());
+
+            // บันทึกยอดคลิกและ Audit log ใน PortalContentService
+            $this->contentService->recordNewsClick((int) $news['id'], $request);
+
+            // อัปเดต views ในตัวแปรปัจจุบันให้แสดงเลขจริงทันที
+            $news['views'] = ((int) ($news['views'] ?? 0)) + 1;
+        }
+
+        // Related news excluding current
+        $relatedNews = array_values(array_filter($allNews, fn($n) => $n['id'] != $news['id']));
+        $relatedNews = array_slice($relatedNews, 0, 3);
+
+        return view('content.front.news-detail', compact('news', 'relatedNews'));
+    }
+
+    /**
+     * ข้อมูลเอกสารขึ้นทะเบียนทั้งหมด (Master List of Registered Documents)
+     */
+    public function registeredDocuments(Request $request)
+    {
+        $allDocs = $this->getRegisteredDocuments();
+        $search = trim($request->query('q', ''));
+        $status = $request->query('status', 'all');
+        $type = $request->query('type', 'all');
+        $dept = $request->query('dept', 'all');
+        $standard = $request->query('standard', 'all');
+        $sort = $request->query('sort', 'newest');
+        $viewMode = $request->query('view', 'table');
+
+        $filteredDocs = $allDocs;
+
+        // Filter by status (รองรับทั้ง Active/Effective, Pending และ Obsolete/Superseded)
+        if ($status !== 'all') {
+            $filteredDocs = array_filter($filteredDocs, function ($doc) use ($status) {
+                if ($status === 'effective') {
+                    return (!str_contains($doc['status'] ?? '', 'ยกเลิก') && ($doc['is_current_version'] ?? 1) == 1)
+                        || ($doc['status_key'] ?? '') === 'effective';
+                } elseif ($status === 'pending') {
+                    return str_contains($doc['status'] ?? '', 'รอ') || ($doc['status_key'] ?? '') === 'pending';
+                } elseif ($status === 'cancelled' || $status === 'obsolete' || $status === 'superseded') {
+                    return str_contains($doc['status'] ?? '', 'ยกเลิก')
+                        || ($doc['status_key'] ?? '') === 'cancelled'
+                        || ($doc['is_current_version'] ?? 1) == 0;
+                }
+                return ($doc['status'] ?? '') === $status;
+            });
+        }
+
+        // Filter by type
+        if ($type !== 'all') {
+            $filteredDocs = array_filter($filteredDocs, function ($doc) use ($type) {
+                if ($type === 'FM') {
+                    return in_array($doc['type_code'] ?? '', ['FM', 'QF']) || mb_stripos($doc['type'] ?? '', 'Form') !== false;
+                }
+                if ($type === 'PR') {
+                    return in_array($doc['type_code'] ?? '', ['PR', 'SOP']) || mb_stripos($doc['type'] ?? '', 'Procedure') !== false;
+                }
+                if ($type === 'PO') {
+                    return in_array($doc['type_code'] ?? '', ['PO', 'QM']) || mb_stripos($doc['type'] ?? '', 'Policy') !== false || mb_stripos($doc['type'] ?? '', 'Manual') !== false;
+                }
+                return ($doc['type_code'] ?? '') === $type || mb_stripos($doc['type'] ?? '', $type) !== false;
+            });
+        }
+
+        // Filter by department
+        if ($dept !== 'all') {
+            $filteredDocs = array_filter($filteredDocs, function ($doc) use ($dept) {
+                return ($doc['dept_code'] ?? '') === $dept || mb_stripos($doc['dept'], $dept) !== false;
+            });
+        }
+
+        // Filter by standard
+        if ($standard !== 'all') {
+            $filteredDocs = array_filter($filteredDocs, function ($doc) use ($standard) {
+                return mb_stripos($doc['standard'] ?? '', $standard) !== false;
+            });
+        }
+
+        // Search query
+        if (!empty($search)) {
+            $filteredDocs = array_filter($filteredDocs, function ($doc) use ($search) {
+                return mb_stripos($doc['code'], $search) !== false
+                    || mb_stripos($doc['title'], $search) !== false
+                    || mb_stripos($doc['author'], $search) !== false
+                    || mb_stripos($doc['dept'], $search) !== false
+                    || mb_stripos($doc['description'] ?? '', $search) !== false;
+            });
+        }
+
+        // Sorting
+        $filteredDocs = array_values($filteredDocs);
+        if ($sort === 'code_asc') {
+            usort($filteredDocs, fn($a, $b) => strcmp($a['code'], $b['code']));
+        } elseif ($sort === 'rev_desc') {
+            usort($filteredDocs, fn($a, $b) => strcmp($b['rev'], $a['rev']));
+        } elseif ($sort === 'title_asc') {
+            usort($filteredDocs, fn($a, $b) => strcmp($a['title'], $b['title']));
+        } else {
+            // default: newest by id
+            usort($filteredDocs, fn($a, $b) => $b['id'] <=> $a['id']);
+        }
+
+        // Categories / Type Counts
+        $typeCounts = [
+            'all' => count($allDocs),
+            'PR' => count(array_filter($allDocs, fn($d) => in_array($d['type_code'] ?? '', ['PR', 'SOP']))),
+            'WI' => count(array_filter($allDocs, fn($d) => ($d['type_code'] ?? '') === 'WI')),
+            'PO' => count(array_filter($allDocs, fn($d) => in_array($d['type_code'] ?? '', ['PO', 'QM']))),
+            'FM' => count(array_filter($allDocs, fn($d) => in_array($d['type_code'] ?? '', ['FM', 'QF']))),
+        ];
+
+        // Departments list จากตาราง appkml_qms.departments
+        $dbDepts = \App\Modules\DAR\Services\DarService::getDepartmentsSSMS04();
+        $departments = ['all' => 'ทุกหน่วยงานรับผิดชอบ'] + $dbDepts;
+
+        // Pagination setup (10 items per page)
+        $perPage = 10;
+        $currentPage = Paginator::resolveCurrentPage('page') ?: 1;
+        $currentItems = array_slice($filteredDocs, ($currentPage - 1) * $perPage, $perPage);
+
+        $paginatedDocs = new LengthAwarePaginator(
+            $currentItems,
+            count($filteredDocs),
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
+
+        $bgSettings = $this->contentService->getBackgroundSettings();
+
+        return view('content.front.registered-documents', [
+            'documents' => $paginatedDocs,
+            'allCount' => count($allDocs),
+            'filteredCount' => count($filteredDocs),
+            'typeCounts' => $typeCounts,
+            'departments' => $departments,
+            'currentType' => $type,
+            'currentStatus' => $status,
+            'currentDept' => $dept,
+            'currentStandard' => $standard,
+            'currentSort' => $sort,
+            'viewMode' => $viewMode,
+            'searchQuery' => $search,
+            'allFilteredDocs' => $filteredDocs,
+            'bgSettings' => $bgSettings['portal_hero'] ?? [],
+        ]);
+    }
+
+    /**
+     * ข้อมูลเอกสารขึ้นทะเบียนทั้งหมดในระบบ (เชื่อมต่อกับ MySQL Database: documents table)
+     */
+    public function getRegisteredDocuments(): array
+    {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('documents')) {
+                $dbDocs = \Illuminate\Support\Facades\DB::table('documents')->orderBy('id', 'desc')->get();
+                if ($dbDocs->isNotEmpty()) {
+                    return $dbDocs->map(function ($doc) {
+                        $rawUrl = $doc->file_url ?? '';
+                        $resolvedPdfUrl = '';
+                        $hasRealPdf = false;
+                        $hasUploadedFile = false;
+                        $resolvedRelPath = '';
+
+                        if (!empty($rawUrl)) {
+                            $resolvedPdfUrl = str_starts_with($rawUrl, 'http://') || str_starts_with($rawUrl, 'https://')
+                                ? $rawUrl
+                                : asset(ltrim($rawUrl, '/'));
+                            $resolvedRelPath = ltrim(parse_url($rawUrl, PHP_URL_PATH) ?: $rawUrl, '/');
+                            $hasRealPdf = true;
+                            if (str_contains($rawUrl, 'uploads/dar_files')) {
+                                $hasUploadedFile = true;
+                            }
+                        } elseif (!empty($doc->file_name)) {
+                            $resolvedRelPath = 'assets/pdf/' . $doc->file_name;
+                            $resolvedPdfUrl = asset($resolvedRelPath);
+                            $hasRealPdf = true;
+                        }
+
+                        $fileExt = strtolower(pathinfo($resolvedRelPath ?: ($doc->file_name ?: 'pdf'), PATHINFO_EXTENSION) ?: 'pdf');
+
+                        return [
+                            'id' => $doc->id,
+                            'code' => $doc->document_code ?: $doc->code,
+                            'title' => $doc->title,
+                            'type' => $doc->type,
+                            'type_code' => $doc->type_code ?: 'PR',
+                            'rev' => $doc->rev ?: ($doc->current_version ?: '00'),
+                            'effective_date' => $doc->effective_date,
+                            'thai_date' => $doc->thai_date,
+                            'dept' => $doc->department ?: $doc->dept,
+                            'dept_code' => $doc->dept_code ?: 'dcc',
+                            'badge' => $doc->badge ?: 'primary',
+                            'status' => $doc->status ?: 'ขึ้นทะเบียนแล้ว',
+                            'author' => $doc->author,
+                            'approver' => $doc->approver,
+                            'standard' => $doc->standard ?: 'ISO 9001:2026',
+                            'pages' => $doc->pages ?: 1,
+                            'file_name' => $doc->file_name,
+                            'file_size' => $doc->file_size ?: '2.5 MB',
+                            'file_url' => $resolvedPdfUrl ?: $rawUrl,
+                            'has_real_pdf' => $hasRealPdf,
+                            'has_uploaded_file' => $hasUploadedFile,
+                            'file_ext' => $fileExt,
+                            'description' => $doc->description ?: '',
+                            'is_current_version' => $doc->is_current_version ?? 1,
+                            'superseded_by_rev' => $doc->superseded_by_rev ?? null,
+                            'superseded_by_dar' => $doc->superseded_by_dar ?? null,
+                            'obsolete_date' => $doc->obsolete_date ?? null,
+                            'cancellation_reason' => $doc->cancellation_reason ?? null,
+                            'dar_no' => $doc->dar_no ?? null,
+                            'created_at' => $doc->created_at ?? null,
+                            'updated_at' => $doc->updated_at ?? null,
+                        ];
+                    })->toArray();
+                }
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('getRegisteredDocuments DB error: ' . $e->getMessage());
+        }
+
+        return [];
+    }
+
+    /**
+     * รายการข่าวสารและประกาศทั้งหมดของระบบ
+     */
+    public function getAllNews(): array
+    {
+        return $this->contentService->getAllNews();
+    }
+
+    /**
+     * หน้าจอ "ขอทำการด้านเอกสาร (QCC Registration Dashboard)" ฝั่งหน้าบ้าน (Frontend)
+     */
+    public function darRegistration()
+    {
+        $stats = $this->darService->getStats();
+        $nextDarNo = $this->darService->generateNextDarNo();
+        $docTypes = DarService::getDocTypesSSMS01();
+        $departments = DarService::getDepartmentsSSMS04();
+        $actionTypes = DarService::getActionTypes();
+
+        return view('content.front.dar-registration', compact('stats', 'nextDarNo', 'docTypes', 'departments', 'actionTypes'));
+    }
+
+    /**
+     * ตรวจสอบรหัสเอกสารซ้ำแบบเรียลไทม์ (Check Duplicate Document Code)
+     */
+    public function checkDocCodeDuplicate(Request $request)
+    {
+        $code = trim($request->query('code', ''));
+        if (empty($code)) {
+            return response()->json(['exists' => false]);
+        }
+
+        $cleanCode = strtolower(str_replace([' ', '-', '_'], '', $code));
+
+        // 1. ตรวจสอบใน Master List เอกสารที่ขึ้นทะเบียนแล้ว
+        $masterDocs = $this->getRegisteredDocuments();
+        foreach ($masterDocs as $doc) {
+            $existingClean = strtolower(str_replace([' ', '-', '_'], '', $doc['code'] ?? ''));
+            if ($existingClean === $cleanCode) {
+                return response()->json([
+                    'exists' => true,
+                    'source' => 'master',
+                    'code' => $doc['code'],
+                    'doc_name' => $doc['title'] ?? '',
+                    'status' => 'ขึ้นทะเบียนแล้วในระบบ (Master List)',
+                    'message' => "รหัสเอกสาร '{$doc['code']}' มีอยู่ในระบบแล้ว ({$doc['title']})"
+                ]);
+            }
+        }
+
+        // 2. ตรวจสอบในคำขอ DAR ที่กำลังดำเนินการอยู่
+        $darRecords = $this->darService->getAllRecords();
+        foreach ($darRecords as $rec) {
+            $darClean = strtolower(str_replace([' ', '-', '_'], '', $rec['doc_code'] ?? ''));
+            if ($darClean === $cleanCode) {
+                $step = $rec['current_step'] ?? 'อยู่ระหว่างพิจารณา';
+                return response()->json([
+                    'exists' => true,
+                    'source' => 'dar',
+                    'code' => $rec['doc_code'],
+                    'doc_name' => $rec['doc_name'] ?? '',
+                    'status' => "กำลังดำเนินการ ($step)",
+                    'message' => "รหัสเอกสาร '{$rec['doc_code']}' มีคำขอที่กำลังดำเนินการอยู่ ($step)"
+                ]);
+            }
+        }
+
+        return response()->json([
+            'exists' => false,
+            'code' => $code,
+            'message' => 'รหัสเอกสารนี้สามารถใช้งานได้'
+        ]);
+    }
+
+    /**
+     * บันทึกคำขอขึ้นทะเบียนเอกสารจากฝั่งหน้าบ้าน (Frontend Submit)
+     */
+    public function storeDarRegistration(Request $request)
+    {
+        $request->validate([
+            'file_attachment' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt,png,jpg,jpeg|max:20480',
+            'attachments.*' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt,png,jpg,jpeg|max:20480',
+        ], [
+            'file_attachment.mimes' => 'อนุญาตเฉพาะไฟล์นามสกุล pdf, doc, docx, xls, xlsx, ppt, pptx, csv, txt, png, jpg, jpeg เท่านั้น',
+            'file_attachment.max' => 'ขนาดไฟล์ต้องไม่เกิน 20MB',
+            'attachments.*.mimes' => 'อนุญาตเฉพาะไฟล์นามสกุล pdf, doc, docx, xls, xlsx, ppt, pptx, csv, txt, png, jpg, jpeg เท่านั้น',
+            'attachments.*.max' => 'ขนาดไฟล์ต้องไม่เกิน 20MB',
+        ]);
+
+        // กำหนด action_type จาก requestType (New, Revise, Cancel) หรือ action_type
+        $actionType = $request->input('action_type');
+        if (empty($actionType)) {
+            $reqType = $request->input('requestType', 'new');
+            $typeMap = [
+                'new' => 'ขอจัดทำเอกสารใหม่ (New Document)',
+                'revise' => 'ขอแก้ไขเปลี่ยนแปลง (Revise Document)',
+                'cancel' => 'ขอยกเลิกและทำลาย (Cancel Document)',
+            ];
+            $actionType = $typeMap[$reqType] ?? 'ขอจัดทำเอกสารใหม่';
+        }
+
+        // รองรับทั้งชื่อฟิลด์จากดีไซน์เดิมและดีไซน์ใหม่
+        $docName = $request->input('doc_name') ?: $request->input('document_name', 'เอกสารที่ขอขึ้นทะเบียน');
+        $docType = $request->input('doc_type') ?: $request->input('document_type', 'DC (Document Control)');
+        $department = $request->input('department', 'HA / Document Controller');
+        $docCode = $request->input('doc_code') ?: $request->input('related_qms_code') ?: $request->input('existing_doc');
+        if (empty($docCode)) {
+            $docCode = $docType . '-NEW';
+        }
+        $revNo = $request->input('rev_no') ?: ($request->input('requestType') === 'new' ? '00' : '01');
+        $remark = $request->input('remark') ?: $request->input('reason_for_request') ?: $request->input('change_description') ?: 'ขอขึ้นทะเบียนเอกสาร';
+
+        // ไฟล์แนบ (รองรับทั้ง file_attachment หรือ attachments[])
+        $uploadedFile = $request->file('file_attachment');
+        if (!$uploadedFile && $request->hasFile('attachments')) {
+            $files = $request->file('attachments');
+            $uploadedFile = is_array($files) ? ($files[0] ?? null) : $files;
+        }
+
+        $recordData = [
+            'dar_no' => $request->input('dar_no'),
+            'doc_type' => $docType,
+            'department' => $department,
+            'doc_code' => $docCode,
+            'doc_name' => $docName,
+            'rev_no' => $revNo,
+            'action_type' => $actionType,
+            'remark' => $remark,
+            'plant' => $request->input('plant', 'All Factories'),
+            'target_effective_date' => $request->input('target_effective_date', date('Y-m-d', strtotime('+7 days'))),
+            'change_description' => $request->input('change_description', ''),
+        ];
+
+        $newRecord = $this->darService->saveRegistration($recordData, $uploadedFile);
+
+        return redirect()->route('front-dar-tracking')->with('success_dar', [
+            'dar_no' => $newRecord['dar_no'],
+            'doc_name' => $newRecord['doc_name'],
+            'doc_code' => $newRecord['doc_code'],
+            'message' => "บันทึกข้อมูลคำขอ DAR เรียบร้อยแล้ว! รหัสคำขอ: {$newRecord['dar_no']} ระบบได้ส่งแจ้งเตือนและส่งเข้าสู่ขั้นตอนที่ 1 แล้ว"
+        ]);
+    }
+
+    /**
+     * หน้าจอ "ติดตามสถานะคำขอ (DAR Tracking)" ฝั่งหน้าบ้าน (Frontend)
+     * รวมเข้าสู่ศูนย์คำขอและอนุมัติ (Reviewer & Approval Center) ตามแนวทางแบบเบ็ดเสร็จ
+     */
+    public function darTracking(Request $request)
+    {
+        return redirect()->route('front-reviewer-approval', array_merge($request->query(), ['view' => 'my-requests']));
+    }
+
+    /**
+     * 8. ศูนย์คำขอและอนุมัติเอกสารแบบบูรณาการ (Frontend Request & Approval Center)
+     * รวม 2 มุมมองหลัก:
+     * 1) รายการรอฉันพิจารณา / อนุมัติ (Reviewer & Approver Center) - 3 กลุ่มข้อมูล (DAR, เครื่องมือวัด, เอกสารที่เกี่ยวข้อง)
+     * 2) ติดตามคำขอของฉัน (My DAR Tracking) - เฉพาะคำขอที่ตนเองเป็นผู้ยื่น พร้อมสายอนุมัติ 6 ขั้นตอน
+     */
+    public function reviewerApproval(Request $request)
+    {
+        $userEmpCode = Auth::check() ? Auth::user()->emp_code : '11668';
+        $userName = Auth::check() ? Auth::user()->name : 'กิตติพัฒน์ มานุช';
+
+        // ดึงเฉพาะคำขอของตัวเองสำหรับโหมด "ติดตามคำขอของฉัน"
+        $myRequests = $this->darService->getMyRequests($userEmpCode, $userName);
+        $myStats = $this->darService->getStats($myRequests);
+        $docTypes = DarService::getDocTypesSSMS01();
+        $departments = DarService::getDepartmentsSSMS04();
+        $initialView = $request->query('view', 'approvals'); // 'approvals' หรือ 'my-requests'
+        $allDarRecords = $this->darService->getAllRecords();
+        $allCalibrationRecords = [];
+        $allDocuments = [];
+
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('calibration_certificates')) {
+                $allCalibrationRecords = \Illuminate\Support\Facades\DB::table('calibration_certificates')->orderBy('id', 'desc')->get()->map(fn($c) => (array)$c)->toArray();
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('reviewerApproval calibration error: ' . $e->getMessage());
+        }
+
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('documents')) {
+                $allDocuments = \Illuminate\Support\Facades\DB::table('documents')->orderBy('id', 'desc')->get()->map(fn($d) => (array)$d)->toArray();
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('reviewerApproval documents error: ' . $e->getMessage());
+        }
+
+        return view('content.front.reviewer-approval', [
+            'myRequests' => $myRequests,
+            'myStats' => $myStats,
+            'docTypes' => $docTypes,
+            'departments' => $departments,
+            'currentUser' => Auth::check() ? Auth::user() : null,
+            'filterEmpCode' => $userEmpCode,
+            'filterUserName' => $userName,
+            'initialView' => $initialView,
+            'allDarRecords' => $allDarRecords,
+            'allCalibrationRecords' => $allCalibrationRecords,
+            'allDocuments' => $allDocuments,
+        ]);
+    }
+
+    /**
+     * 9. ปฏิทินแผนสอบเทียบประจำปี (Frontend Annual Calibration Schedule Calendar)
+     * มาตรฐาน ISO 9001:2026 ข้อกำหนด 7.1.5 การติดตามและวัดผลทรัพยากร
+     */
+    public function calibrationCalendar(Request $request)
+    {
+        return view('content.front.calibration-calendar');
+    }
+
+    /**
+     * 10. ศูนย์รับเรื่องร้องเรียนและข้อเสนอแนะ DCC Online (Frontend DCC Complaint & Suggestion Center)
+     * ครอบคลุม:
+     * - แจ้งเรื่องร้องเรียน: หัวข้อและรายละเอียดปัญหา
+     * - ประเภทเรื่องร้องเรียน: บุคลากร, บริการ, ระบบ IT, การทำงาน, DCC Online, สถานที่
+     * - แนบไฟล์หลักฐาน: รูปภาพ หรือเอกสาร
+     * - ติดตามสถานะ: รอรับเรื่อง / กำลังดำเนินการ / แก้ไขแล้ว / ปิดเรื่อง
+     * - มอบหมายผู้รับผิดชอบ: ส่งเรื่องให้แผนกที่เกี่ยวข้อง
+     * - ประวัติการร้องเรียน: ดูรายการที่เคยแจ้ง
+     * - แจ้งเตือนทาง Email: แจ้งเมื่อรับเรื่องหรือเปลี่ยนสถานะ
+     */
+    public function complaint(Request $request)
+    {
+        $complaints = $this->complaintService->getAllComplaints();
+        $stats = $this->complaintService->getStats($complaints);
+        $categories = ComplaintService::getCategories();
+        $departments = ComplaintService::getDepartments();
+        $statuses = ComplaintService::getStatuses();
+        $currentUser = Auth::user();
+        $initialView = $request->query('view', 'form'); // 'form' หรือ 'history'
+        $emailLogs = $this->complaintService->getEmailLogs();
+
+        return view('content.front.complaint', compact(
+            'complaints',
+            'stats',
+            'categories',
+            'departments',
+            'statuses',
+            'currentUser',
+            'initialView',
+            'emailLogs'
+        ));
+    }
+
+    /**
+     * บันทึกคำร้องเรียนใหม่
+     */
+    public function storeComplaint(Request $request)
+    {
+        $request->validate([
+            'subject' => 'required|string|max:255',
+            'description' => 'required|string',
+            'category' => 'required|string',
+            'evidence_files.*' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,txt,jpg,jpeg,png,gif,webp,zip|max:15360',
+            'files.*' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,txt,jpg,jpeg,png,gif,webp,zip|max:15360',
+        ], [
+            'evidence_files.*.mimes' => 'ประเภทไฟล์แนบไม่ถูกต้อง อนุญาตเฉพาะไฟล์เอกสาร รูปภาพ และ ZIP เท่านั้น',
+            'evidence_files.*.max' => 'ขนาดไฟล์ต้องไม่เกิน 15MB',
+            'files.*.mimes' => 'ประเภทไฟล์แนบไม่ถูกต้อง อนุญาตเฉพาะไฟล์เอกสาร รูปภาพ และ ZIP เท่านั้น',
+            'files.*.max' => 'ขนาดไฟล์ต้องไม่เกิน 15MB',
+        ]);
+
+        $uploadedFiles = [];
+        if ($request->hasFile('evidence_files')) {
+            $files = $request->file('evidence_files');
+            if (is_array($files)) {
+                $uploadedFiles = $files;
+            } else {
+                $uploadedFiles = [$files];
+            }
+        } elseif ($request->hasFile('files')) {
+            $files = $request->file('files');
+            $uploadedFiles = is_array($files) ? $files : [$files];
+        }
+
+        $newComplaint = $this->complaintService->saveComplaint($request->all(), $uploadedFiles);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'บันทึกเรื่องร้องเรียนเรียบร้อยแล้ว หมายเลขอ้างอิง ' . $newComplaint['ticket_no'],
+                'data' => $newComplaint,
+            ]);
+        }
+
+        return redirect()->route('front-complaint', ['view' => 'history'])->with('success_complaint', [
+            'ticket_no' => $newComplaint['ticket_no'],
+            'subject' => $newComplaint['subject'],
+            'assigned_department' => $newComplaint['assigned_department'],
+        ]);
+    }
+
+    /**
+     * อัปเดตสถานะและข้อมูลการมอบหมายเรื่องร้องเรียน
+     */
+    public function updateComplaintStatus(Request $request, string $id)
+    {
+        if (!Auth::check()) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'กรุณาเข้าสู่ระบบก่อนดำเนินการปรับสถานะข้อร้องเรียน'], 401);
+            }
+            return redirect()->route('login')->with('error', 'กรุณาเข้าสู่ระบบก่อนดำเนินการปรับสถานะข้อร้องเรียน');
+        }
+
+        $request->validate([
+            'status' => 'required|string|in:pending,in_progress,resolved,closed',
+        ]);
+
+        $assignedDept = $request->input('assigned_department');
+        $assignedPerson = $request->input('assigned_person');
+        $resolutionNote = $request->input('resolution_note');
+        $actionBy = $request->input('action_by');
+
+        $updated = $this->complaintService->updateComplaintStatus(
+            $id,
+            $request->input('status'),
+            $assignedDept,
+            $assignedPerson,
+            $resolutionNote,
+            $actionBy
+        );
+
+        if (!$updated) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลเรื่องร้องเรียน'], 404);
+            }
+            return redirect()->back()->with('error', 'ไม่พบข้อมูลเรื่องร้องเรียน');
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'อัปเดตสถานะเรื่องร้องเรียนเรียบร้อยแล้ว',
+                'data' => $updated,
+            ]);
+        }
+
+        return redirect()->route('front-complaint', ['view' => 'history'])->with('success_status', 'อัปเดตสถานะเรียบร้อยแล้ว');
+    }
+
+    /**
+     * API ดึงข้อมูลเรื่องร้องเรียนตาม Ticket สำหรับ Fast Track Lookup
+     */
+    public function complaintTicketApi(Request $request, string $ticket)
+    {
+        $item = $this->complaintService->getComplaintById($ticket);
+        if (!$item) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลหมายเลข Ticket นี้'], 404);
+        }
+        return response()->json(['success' => true, 'data' => $item]);
+    }
+}

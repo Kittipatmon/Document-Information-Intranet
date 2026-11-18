@@ -1,0 +1,265 @@
+{
+  "menu": [
+    {
+      "url": "/",
+      "name": "หน้าหลักพอร์ทัล",
+      "icon": "menu-icon icon-base ti tabler-home-heart",
+      "slug": "front-index"
+    },
+    {
+      "url": "/dashboard",
+      "name": "Dashboard ภาพรวม",
+      "icon": "menu-icon icon-base ti tabler-smart-home",
+      "slug": "pages-home"
+    },
+    {
+      "menuHeader": "ระบบเอกสาร & คำขอ DAR"
+    },
+    {
+      "url": "/registered-documents",
+      "name": "การขึ้นทะเบียน (DAR)",
+      "icon": "menu-icon icon-base ti tabler-file-plus",
+      "slug": [
+        "dar",
+        "front-registered-documents",
+        "front-dar-registration",
+        "front-dar-tracking",
+        "dar-pending",
+        "dar-history"
+      ],
+      "badge": [
+        "warning",
+        "NEW"
+      ],
+      "submenu": [
+        {
+          "url": "/registered-documents",
+          "name": "ทะเบียนเอกสาร (Master List)",
+          "slug": "front-registered-documents"
+        },
+        {
+          "url": "/dar-registration",
+          "name": "ขอดำเนินการขึ้นทะเบียน",
+          "slug": "front-dar-registration"
+        },
+        {
+          "url": "/dar-tracking",
+          "name": "ติดตามสถานะคำขอ",
+          "slug": "front-dar-tracking"
+        },
+        {
+          "url": "/dar/pending",
+          "name": "ระบบอนุมัติ Workflow (Approvals & DAR)",
+          "slug": [
+            "dar-pending",
+            "dar-admin-table",
+            "approval-workflow",
+            "approval-pending"
+          ]
+        },
+        {
+          "url": "/document-distribution",
+          "name": "ข้อมูลแจกจ่ายเอกสาร (Distribution)",
+          "slug": [
+            "front-document-distribution",
+            "distribution-list"
+          ]
+        }
+      ]
+    },
+    {
+      "menuHeader": "ระบบเครื่องมือวัดและสอบเทียบ"
+    },
+    {
+      "url": "/calibration/dashboard",
+      "name": "แดชบอร์ดเครื่องมือวัด",
+      "icon": "menu-icon icon-base ti tabler-dashboard",
+      "slug": "calibration-dashboard"
+    },
+    {
+      "url": "/calibration/approval",
+      "name": "อนุมัติเครื่องมือวัด (Approval)",
+      "icon": "menu-icon icon-base ti tabler-clipboard-check",
+      "slug": [
+        "calibration-approval",
+        "calibration-approval-reg",
+        "calibration-approval-repair",
+        "calibration-approval-cancel"
+      ],
+      "badge": [
+        "warning",
+        "3"
+      ],
+      "submenu": [
+        {
+          "url": "/calibration/approval",
+          "name": "คำขอรออนุมัติทั้งหมด",
+          "slug": "calibration-approval"
+        },
+        {
+          "url": "/calibration/approval/registration",
+          "name": "ขอขึ้นทะเบียน (QF-QA-02)",
+          "slug": "calibration-approval-reg"
+        },
+        {
+          "url": "/calibration/approval/repair",
+          "name": "แจ้งซ่อมเครื่องมือวัด",
+          "slug": "calibration-approval-repair"
+        },
+        {
+          "url": "/calibration/approval/cancellation",
+          "name": "แจ้งขอยกเลิกใช้งาน",
+          "slug": "calibration-approval-cancel"
+        }
+      ]
+    },
+    {
+      "url": "/calibration/equipment/list",
+      "name": "ทะเบียนเครื่องมือ (Master List)",
+      "icon": "menu-icon icon-base ti tabler-certificate",
+      "slug": [
+        "calibration-equipment",
+        "calibration-equipment-list",
+        "calibration-equipment-certs",
+        "calibration-certificates"
+      ],
+      "submenu": [
+        {
+          "url": "/calibration/equipment/list",
+          "name": "ทะเบียนเครื่องมือ (Master List)",
+          "slug": "calibration-equipment-list"
+        },
+        {
+          "url": "/calibration/equipment/certificates",
+          "name": "จัดการใบรับรองเครื่องมือวัด",
+          "slug": "calibration-equipment-certs"
+        }
+      ]
+    },
+    {
+      "url": "/calibration/calendar",
+      "name": "ปฏิทินแผนสอบเทียบ (Calendar)",
+      "icon": "menu-icon icon-base ti tabler-calendar-event",
+      "slug": "calibration-calendar"
+    },
+    {
+      "url": "/calibration/history-card",
+      "name": "สมุดประวัติเครื่องมือ (QF-QA-04)",
+      "icon": "menu-icon icon-base ti tabler-book-2",
+      "slug": "calibration-history"
+    },
+    {
+      "url": "/calibration/archive",
+      "name": "แฟ้มประวัติยกเลิกใช้งาน (Archive)",
+      "icon": "menu-icon icon-base ti tabler-archive",
+      "slug": "calibration-archive"
+    },
+    {
+      "menuHeader": "การจัดการระบบ (ADMINISTRATION)"
+    },
+    {
+      "url": "/admin/users",
+      "name": "User Management",
+      "icon": "menu-icon icon-base ti tabler-user",
+      "slug": [
+        "admin-users",
+        "admin-roles",
+        "admin-approvers"
+      ],
+      "submenu": [
+        {
+          "url": "/admin/users",
+          "name": "จัดการผู้ใช้",
+          "slug": "admin-users"
+        },
+        {
+          "url": "/admin/roles",
+          "name": "กำหนดสิทธิ์ Role & Matrix",
+          "slug": "admin-roles"
+        },
+        {
+          "url": "/admin/approvers",
+          "name": "กำหนดสิทธิ์ผู้อนุมัติ (Approvers)",
+          "slug": "admin-approvers"
+        }
+      ]
+    },
+    {
+      "url": "/admin/departments",
+      "name": "จัดการตารางแผนก",
+      "icon": "menu-icon icon-base ti tabler-building",
+      "slug": [
+        "admin-departments"
+      ]
+    },
+    {
+      "url": "/admin/workflow",
+      "name": "Workflow Config",
+      "icon": "menu-icon icon-base ti tabler-cards",
+      "slug": [
+        "admin-workflow",
+        "admin-workflow-builder"
+      ]
+    },
+    {
+      "url": "/admin/audit-log",
+      "name": "Audit Trail & Diff Log",
+      "icon": "menu-icon icon-base ti tabler-activity",
+      "slug": [
+        "admin-audit-log",
+        "admin-audit-retention"
+      ]
+    },
+    {
+      "url": "/admin/news",
+      "name": "จัดการข่าวสารและประกาศ",
+      "icon": "menu-icon icon-base ti tabler-news",
+      "slug": [
+        "admin-news",
+        "admin-news-index",
+        "admin-news-create",
+        "admin-news-edit"
+      ],
+      "badge": [
+        "primary",
+        "New"
+      ]
+    },
+    {
+      "url": "/admin/backgrounds",
+      "name": "จัดการพื้นหลังพอร์ทัล",
+      "icon": "menu-icon icon-base ti tabler-photo-cog",
+      "slug": [
+        "admin-backgrounds",
+        "admin-backgrounds-index",
+        "admin-backgrounds-news",
+        "admin-backgrounds-portal"
+      ]
+    },
+    {
+      "url": "/admin/microsoft365",
+      "name": "จัดการ Microsoft 365 & Login",
+      "icon": "menu-icon icon-base ti tabler-brand-windows",
+      "slug": [
+        "admin-microsoft365",
+        "admin-microsoft365-logins"
+      ],
+      "badge": [
+        "info",
+        "M365"
+      ],
+      "submenu": [
+        {
+          "url": "/admin/microsoft365",
+          "name": "ตั้งค่า Microsoft 365",
+          "slug": "admin-microsoft365"
+        },
+        {
+          "url": "/admin/microsoft365/logins",
+          "name": "ประวัติการ Login ย้อนหลัง",
+          "slug": "admin-microsoft365-logins"
+        }
+      ]
+    }
+  ]
+}
