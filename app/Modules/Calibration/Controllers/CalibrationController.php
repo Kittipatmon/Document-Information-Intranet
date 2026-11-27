@@ -261,7 +261,14 @@ class CalibrationController extends Controller
         }
         unset($item);
 
-        return view('content.calibration.equipment', compact('historyItems', 'approvedRequests'));
+        $qmsDepartments = [];
+        try {
+            $qmsDepartments = \Illuminate\Support\Facades\DB::table('departments')->get(['code', 'name']);
+        } catch (\Throwable $e) {
+            $qmsDepartments = [];
+        }
+
+        return view('content.calibration.equipment', compact('historyItems', 'approvedRequests', 'qmsDepartments'));
     }
 
     /**
@@ -418,7 +425,11 @@ class CalibrationController extends Controller
             ]);
         }
 
-        return redirect()->route('calibration-certificates')->with('success', 'ลงทะเบียนใบรับรองเครื่องมือวัดสำเร็จเรียบร้อยแล้ว!');
+        if ($request->input('redirect_to') === 'equipment') {
+            return redirect()->route('calibration-equipment')->with('success', 'แนบและบันทึกใบรับรองเครื่องมือวัดสำเร็จเรียบร้อยแล้ว!');
+        }
+
+        return redirect()->back()->with('success', 'ลงทะเบียนใบรับรองเครื่องมือวัดสำเร็จเรียบร้อยแล้ว!');
     }
 
     /**
@@ -506,7 +517,266 @@ class CalibrationController extends Controller
      */
     public function calendar(Request $request)
     {
-        return view('content.calibration.calendar');
+        $historyFile = storage_path('app/calibration_equipment_history.json');
+        $historyItems = file_exists($historyFile) ? json_decode(file_get_contents($historyFile), true) : [];
+        if (!is_array($historyItems)) {
+            $historyItems = [];
+        }
+
+        $requestsFile = storage_path('app/calibration_registration_requests.json');
+        $requests = file_exists($requestsFile) ? json_decode(file_get_contents($requestsFile), true) : [];
+        if (!is_array($requests)) {
+            $requests = [];
+        }
+
+        $certificates = CalibrationCertificate::all();
+
+        // 1. Build unified equipment catalog
+        $equipments = [];
+
+        // 1.1 Load from Equipment History JSON
+        foreach ($historyItems as $h) {
+            $eqId = trim($h['equipment_id'] ?? '');
+            if (!$eqId) continue;
+            $key = strtoupper($eqId);
+            if (!isset($equipments[$key])) {
+                $equipments[$key] = [
+                    'equipment_id' => $eqId,
+                    'equipment_name' => $h['equipment_name'] ?? ($h['name'] ?? 'เครื่องมือวัด'),
+                    'brand' => $h['brand'] ?? '-',
+                    'serial_number' => $h['serial_number'] ?? '-',
+                    'department' => $h['department'] ?? 'QA',
+                    'calibration_frequency' => $h['calibration_frequency'] ?? '1 ปี',
+                    'calibration_location' => $h['calibration_location'] ?? ($h['external_institute'] ?? 'สอบเทียบภายนอก'),
+                    'status' => strtolower($h['status'] ?? 'active'),
+                    'cal_date' => $this->parseDateToIso($h['cal_date'] ?? null),
+                    'due_date' => $this->parseDateToIso($h['due_date'] ?? null),
+                    'remarks' => $h['status_label'] ?? '',
+                ];
+            }
+        }
+
+        // 1.2 Load / Merge from Calibration Certificates Database
+        foreach ($certificates as $c) {
+            $eqId = trim($c->equipment_id ?? '');
+            if (!$eqId) continue;
+            $key = strtoupper($eqId);
+            $isoDue = $this->parseDateToIso($c->due_date);
+            $isoCal = $this->parseDateToIso($c->calibration_date);
+
+            if (!isset($equipments[$key])) {
+                $equipments[$key] = [
+                    'equipment_id' => $eqId,
+                    'equipment_name' => $c->equipment_name ?: 'เครื่องมือวัด',
+                    'brand' => $c->brand ?: '-',
+                    'serial_number' => $c->serial_number ?: '-',
+                    'department' => $c->department ?: 'QA',
+                    'calibration_frequency' => '1 ปี',
+                    'calibration_location' => 'ห้องปฏิบัติการที่ได้รับการรับรอง (ISO 17025)',
+                    'status' => strtolower($c->status ?: 'active'),
+                    'cal_date' => $isoCal,
+                    'due_date' => $isoDue,
+                    'remarks' => $c->notes ?: '',
+                ];
+            } else {
+                if ($isoDue) $equipments[$key]['due_date'] = $isoDue;
+                if ($isoCal) $equipments[$key]['cal_date'] = $isoCal;
+                if (!empty($c->status)) $equipments[$key]['status'] = strtolower($c->status);
+                if (!empty($c->equipment_name) && ($equipments[$key]['equipment_name'] === 'เครื่องมือวัด' || empty($equipments[$key]['equipment_name']))) {
+                    $equipments[$key]['equipment_name'] = $c->equipment_name;
+                }
+                if (!empty($c->department) && empty($equipments[$key]['department'])) {
+                    $equipments[$key]['department'] = $c->department;
+                }
+            }
+        }
+
+        // 1.3 Load from Approved Registration Requests
+        foreach ($requests as $r) {
+            if (($r['status'] ?? '') !== 'APPROVED') continue;
+            $eqId = trim($r['equipment_id'] ?? '');
+            if (!$eqId) continue;
+            $key = strtoupper($eqId);
+            if (!isset($equipments[$key])) {
+                $equipments[$key] = [
+                    'equipment_id' => $eqId,
+                    'equipment_name' => $r['equipment_name'] ?? 'เครื่องมือวัดใหม่',
+                    'brand' => $r['brand'] ?? '-',
+                    'serial_number' => $r['serial_number'] ?? '-',
+                    'department' => $r['department'] ?? 'QA',
+                    'calibration_frequency' => $r['calibration_frequency'] ?? '1 ปี',
+                    'calibration_location' => $r['calibration_location'] ?? 'สอบเทียบภายนอก',
+                    'status' => 'active',
+                    'cal_date' => date('Y-m-d', strtotime($r['approved_at'] ?? now())),
+                    'due_date' => date('Y-m-d', strtotime('+1 year', strtotime($r['approved_at'] ?? now()))),
+                    'remarks' => 'ผ่านการอนุมัติขึ้นทะเบียนใหม่ (QF-QA-02)',
+                ];
+            }
+        }
+
+        // 2. Generate Calendar Events & Yearly Master Plan
+        $calendarEvents = [];
+        $yearlyTools = [];
+        $id = 1;
+
+        foreach ($equipments as $key => $eq) {
+            $eqId = $eq['equipment_id'];
+            $name = $eq['equipment_name'];
+            $brand = $eq['brand'];
+            $dept = $eq['department'];
+            $freq = $eq['calibration_frequency'] ?: '1 ปี';
+            $calType = $eq['calibration_location'] ?: 'ส่งแล็บภายนอก (ISO/IEC 17025)';
+            $dueDate = $eq['due_date'];
+            $calDate = $eq['cal_date'];
+            $rawStatus = $eq['status'];
+
+            // Determine status for calibration due
+            $dueStatus = 'upcoming';
+            $dueStatusLabel = 'ตามแผนงาน';
+
+            if ($rawStatus === 'repair') {
+                $dueStatus = 'repair';
+                $dueStatusLabel = 'ส่งซ่อมบำรุง';
+            } elseif ($rawStatus === 'overdue' || ($dueDate && $dueDate < '2026-10-01')) {
+                $dueStatus = 'overdue';
+                $dueStatusLabel = 'เกินกำหนด';
+            } elseif ($rawStatus === 'due_soon' || ($dueDate && $dueDate >= '2026-10-01' && $dueDate <= '2026-11-30')) {
+                $dueStatus = 'due-soon';
+                $dueStatusLabel = 'ครบกำหนด';
+            }
+
+            // 2.1 Add Due Date Event if available
+            if ($dueDate) {
+                $calendarEvents[] = [
+                    'id' => $id++,
+                    'date' => $dueDate,
+                    'controlNo' => $eqId,
+                    'toolName' => $name,
+                    'brand' => $brand,
+                    'department' => $dept,
+                    'serialNumber' => $eq['serial_number'] ?? '-',
+                    'status' => $dueStatus,
+                    'statusLabel' => $dueStatusLabel,
+                    'calType' => $calType,
+                    'interval' => $freq,
+                    'remark' => $dueStatus === 'overdue'
+                        ? 'เกินกำหนดส่งสอบเทียบ กรุณาระงับใช้หรือรีบส่งตรวจสอบทันที'
+                        : ($dueStatus === 'due-soon'
+                            ? 'นัดหมายส่งเข้าห้องแล็บหรือส่งภายนอกตามรอบแผนงาน'
+                            : 'แผนงานสอบเทียบประจำรอบถัดไป'),
+                ];
+            }
+
+            // 2.2 Add Completed Event if calDate is available
+            if ($calDate) {
+                $calendarEvents[] = [
+                    'id' => $id++,
+                    'date' => $calDate,
+                    'controlNo' => $eqId,
+                    'toolName' => $name,
+                    'brand' => $brand,
+                    'department' => $dept,
+                    'serialNumber' => $eq['serial_number'] ?? '-',
+                    'status' => 'completed',
+                    'statusLabel' => 'สอบเทียบแล้ว',
+                    'calType' => $calType,
+                    'interval' => $freq,
+                    'remark' => 'ดำเนินการสอบเทียบและออกใบรับรองผลเรียบร้อยแล้ว',
+                ];
+            }
+
+            // 2.3 Build Yearly Matrix Tool Item
+            $targetDate = $dueDate ?: $calDate;
+            $dueMonth = 9; // default Oct
+            $dueYear = 2026;
+            if ($targetDate) {
+                $parts = explode('-', $targetDate);
+                if (count($parts) === 3) {
+                    $dueYear = intval($parts[0]);
+                    $dueMonth = intval($parts[1]) - 1; // 0-indexed
+                }
+            }
+
+            $yearlyStatus = $dueStatus === 'due-soon' ? 'due_soon' : $dueStatus;
+            if ($rawStatus === 'repair') {
+                $yearlyStatus = 'repair';
+            } elseif ($calDate && !$dueDate) {
+                $yearlyStatus = 'completed';
+            }
+
+            $dueMonths = [$dueMonth];
+            if (str_contains($freq, '6 เดือน') || str_contains($freq, '6 month')) {
+                $cycleMonth = ($dueMonth + 6) % 12;
+                $dueMonths = array_values(array_unique([$cycleMonth, $dueMonth]));
+                sort($dueMonths);
+            }
+
+            $yearlyTools[] = [
+                'controlNo' => $eqId,
+                'name' => $name,
+                'brand' => $brand,
+                'dept' => $dept,
+                'interval' => $freq,
+                'dueMonth' => $dueMonth,
+                'dueMonths' => $dueMonths,
+                'dueYear' => $dueYear,
+                'status' => $yearlyStatus,
+            ];
+        }
+
+        // Sort events by date ascending
+        usort($calendarEvents, function($a, $b) {
+            return strcmp($a['date'], $b['date']);
+        });
+
+        // 3. Departments list for filter dropdown
+        $departments = collect($equipments)->pluck('department')->filter()->unique()->sort()->values()->all();
+
+        return view('content.calibration.calendar', compact('calendarEvents', 'yearlyTools', 'departments'));
+    }
+
+    /**
+     * แปลงวันที่สตริงในรูปแบบต่างๆ (เช่น '15 พ.ย. 2026', '2026-10-25', '10 Jan 2026') เป็น ISO YYYY-MM-DD
+     */
+    protected function parseDateToIso(?string $dateStr): ?string
+    {
+        if (empty($dateStr) || trim($dateStr) === '-' || trim($dateStr) === '') {
+            return null;
+        }
+        $trimmed = trim($dateStr);
+
+        // กรณีเป็น ISO หรือมีเวลาติดมา YYYY-MM-DD...
+        if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})/', $trimmed, $m)) {
+            return sprintf('%04d-%02d-%02d', $m[1], $m[2], $m[3]);
+        }
+
+        // กรณีเป็นตัวย่อเดือนไทย เช่น '15 พ.ย. 2026' หรือ '15 พ.ย. 2569'
+        $thaiMonths = [
+            'ม.ค.' => '01', 'ก.พ.' => '02', 'มี.ค.' => '03', 'เม.ย.' => '04',
+            'พ.ค.' => '05', 'มิ.ย.' => '06', 'ก.ค.' => '07', 'ส.ค.' => '08',
+            'ก.ย.' => '09', 'ต.ค.' => '10', 'พ.ย.' => '11', 'ธ.ค.' => '12'
+        ];
+        foreach ($thaiMonths as $thMonth => $numMonth) {
+            if (str_contains($trimmed, $thMonth)) {
+                $parts = preg_split('/\s+/', $trimmed);
+                if (count($parts) >= 3) {
+                    $day = str_pad($parts[0], 2, '0', STR_PAD_LEFT);
+                    $year = intval($parts[2]);
+                    if ($year > 2500) {
+                        $year -= 543;
+                    }
+                    return sprintf('%04d-%s-%s', $year, $numMonth, $day);
+                }
+            }
+        }
+
+        // Fallback strtotime
+        $ts = strtotime($trimmed);
+        if ($ts !== false) {
+            return date('Y-m-d', $ts);
+        }
+
+        return null;
     }
 
     /**
@@ -817,6 +1087,7 @@ class CalibrationController extends Controller
         $found = false;
         $matchedItem = null;
         $nowStr = now()->format('Y-m-d H:i:s');
+        $externalInstitute = $validated['external_institute'] ?? ($request->input('external_institute') ?: '-');
 
         foreach ($requests as &$req) {
             if (($req['request_no'] ?? '') === $validated['request_no']) {
@@ -825,7 +1096,7 @@ class CalibrationController extends Controller
                 $req['equipment_id'] = $validated['equipment_id'];
                 $req['calibration_frequency'] = $validated['calibration_frequency'];
                 $req['calibration_location'] = $validated['calibration_location'];
-                $req['external_institute'] = $validated['external_institute'] ?: '-';
+                $req['external_institute'] = $externalInstitute;
                 $req['approved_by'] = $validated['approved_by'];
                 $req['approved_at'] = $nowStr;
                 $req['approval_status'] = 'APPROVED';
@@ -862,7 +1133,7 @@ class CalibrationController extends Controller
                     'action_by' => $validated['approved_by'],
                     'action_at' => $nowStr,
                     'part2_data' => json_encode([
-                        'external_institute' => $validated['external_institute'] ?: '-',
+                        'external_institute' => $externalInstitute,
                         'approved_by' => $validated['approved_by'],
                         'approved_at' => $nowStr,
                     ], JSON_UNESCAPED_UNICODE),
@@ -887,7 +1158,7 @@ class CalibrationController extends Controller
                 'acceptable_error' => $matchedItem['acceptable_error'] ?? '-',
                 'calibration_frequency' => $validated['calibration_frequency'],
                 'calibration_location' => $validated['calibration_location'],
-                'external_institute' => $validated['external_institute'] ?: '-',
+                'external_institute' => $externalInstitute,
                 'attachment_path' => $matchedItem['attachment_path'] ?? null,
                 'approved_by' => $validated['approved_by'],
                 'approved_at' => $nowStr,

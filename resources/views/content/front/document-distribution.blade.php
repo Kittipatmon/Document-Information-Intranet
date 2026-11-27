@@ -321,6 +321,35 @@
     overflow: hidden;
   }
 
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    #modalDocViewer, #modalDocViewer * {
+      visibility: visible;
+    }
+    #modalDocViewer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+    #modalDocViewer .modal-header,
+    #modalDocViewer .modal-footer,
+    #modalDocViewer .btn-close,
+    #modalDocViewer .modal-action-pill {
+      display: none !important;
+    }
+    .a4-document-sheet {
+      box-shadow: none !important;
+      border: none !important;
+      padding: 0 !important;
+      max-width: 100% !important;
+    }
+  }
+
   @media (max-width: 767.98px) {
     .a4-document-sheet {
       padding: 1.75rem 1.25rem !important;
@@ -1082,10 +1111,13 @@
         <!-- Row 2: Action Toolbar with Subtle Divider & Generous Spacing -->
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2.5 pt-3" style="border-top: 1px solid rgba(255, 255, 255, 0.12);">
           <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-sm btn-info text-white fw-bold modal-action-pill shadow-xs d-none" id="btnTogglePdfView" onclick="togglePdfOrA4View()" title="สลับดูไฟล์แนบต้นฉบับ / ใบปะหน้าควบคุม">
+              <i class="ti tabler-file-type-pdf me-1.5"></i><span id="btnTogglePdfText">ดูไฟล์แนบต้นฉบับ (PDF)</span>
+            </button>
             <button type="button" class="btn btn-sm btn-outline-light modal-action-pill" onclick="window.print()" title="พิมพ์เอกสาร">
               <i class="ti tabler-printer me-1.5"></i>พิมพ์เอกสาร
             </button>
-            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold modal-action-pill shadow-xs" id="btnDownloadPdf" onclick="downloadCurrentPdf()" title="ดาวน์โหลดไฟล์ PDF">
+            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold modal-action-pill shadow-xs" id="btnDownloadPdf" onclick="downloadCurrentPdf()" title="ดาวน์โหลดไฟล์ PDF จริง">
               <i class="ti tabler-download me-1.5"></i>ดาวน์โหลด PDF
             </button>
             <button type="button" class="btn btn-sm btn-info text-white fw-bold modal-action-pill shadow-xs" id="btnViewDarChain" onclick="openDarWorkflowFromDoc()" title="ดูขั้นตอนการอนุมัติ DAR">
@@ -1102,9 +1134,14 @@
 
       </div>
 
-      <!-- Modal Body (A4 Paper Document Sheet) -->
-      <div class="modal-body">
-        <div class="a4-document-sheet">
+      <!-- Modal Body (A4 Paper Document Sheet or Real PDF Viewer) -->
+      <div class="modal-body p-3 p-md-4">
+        <!-- Real Uploaded PDF Iframe Container -->
+        <div id="pdfViewerContainer" class="d-none w-100 mb-3" style="min-height: 700px; height: 75vh;">
+          <iframe id="pdfViewerIframe" src="" style="width: 100%; height: 100%; border: none; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.12);"></iframe>
+        </div>
+
+        <div class="a4-document-sheet" id="a4DocumentContainer">
           
           <!-- Watermark Stamp (Soft in background) -->
           <div class="a4-watermark-stamp">CONTROLLED</div>
@@ -1127,7 +1164,7 @@
                   <div class="mb-1"><strong>Revision:</strong> <span id="a4DocRev" class="fw-semibold">Rev.00</span></div>
                   <div class="mb-1"><strong>Effective Date:</strong> <span id="a4DocDate">-</span></div>
                   <div class="mb-1"><strong>Department:</strong> <span id="a4DocDept" class="badge bg-label-info font-monospace py-0 px-1">-</span></div>
-                  <div><strong>Page:</strong> 1 of 3</div>
+                  <div><strong>Page:</strong> <span id="a4DocPage">1 of 1</span></div>
                 </td>
               </tr>
             </table>
@@ -1938,6 +1975,25 @@
   }
 
   // --- Document Viewer Functions ---
+  let isPdfViewActive = false;
+
+  function togglePdfOrA4View() {
+    isPdfViewActive = !isPdfViewActive;
+    const pdfContainer = document.getElementById('pdfViewerContainer');
+    const a4Container = document.getElementById('a4DocumentContainer');
+    const toggleBtnText = document.getElementById('btnTogglePdfText');
+
+    if (isPdfViewActive) {
+      if (pdfContainer) pdfContainer.classList.remove('d-none');
+      if (a4Container) a4Container.classList.add('d-none');
+      if (toggleBtnText) toggleBtnText.innerText = 'ดูใบปะหน้าควบคุม (Control Sheet)';
+    } else {
+      if (pdfContainer) pdfContainer.classList.add('d-none');
+      if (a4Container) a4Container.classList.remove('d-none');
+      if (toggleBtnText) toggleBtnText.innerText = 'ดูไฟล์แนบต้นฉบับ (PDF)';
+    }
+  }
+
   function openDocViewer(item) {
     if (typeof item === 'string') {
       if (typeof distDataStore !== 'undefined' && distDataStore[item]) {
@@ -1961,6 +2017,18 @@
     const targetDepts = Array.isArray(item.target_departments) ? item.target_departments.join(', ') : (item.target_departments || '-');
     const notes = item.notes || 'เอกสารระบบบริหารคุณภาพและควบคุมสารสนเทศ ผ่านการรับรองและประกาศบังคับใช้อย่างเป็นทางการ';
 
+    // Format clean effective date (DD/MM/YYYY)
+    let cleanEffDate = distDate.replace(' น.', '');
+    if (cleanEffDate.includes(' ')) {
+      cleanEffDate = cleanEffDate.split(' ')[0];
+    }
+
+    // Clean target departments text
+    let targetDeptsText = targetDepts;
+    if (targetDepts === 'ALL' || (Array.isArray(item.target_departments) && item.target_departments.includes('ALL')) || targetDepts.includes('ALL')) {
+      targetDeptsText = 'ทุกฝ่ายและทุกหน่วยงานในองค์กร (All Departments)';
+    }
+
     // Populate Viewer Header & Elements
     if (document.getElementById('docViewerTitle')) document.getElementById('docViewerTitle').innerText = docTitle;
     if (document.getElementById('docViewerCode')) document.getElementById('docViewerCode').innerText = docCode;
@@ -1970,14 +2038,14 @@
     if (document.getElementById('a4DocTitle')) document.getElementById('a4DocTitle').innerText = docTitle;
     if (document.getElementById('a4DocCode')) document.getElementById('a4DocCode').innerText = docCode;
     if (document.getElementById('a4DocRev')) document.getElementById('a4DocRev').innerText = revNo;
-    if (document.getElementById('a4DocDate')) document.getElementById('a4DocDate').innerText = distDate.replace(' น.', '');
+    if (document.getElementById('a4DocDate')) document.getElementById('a4DocDate').innerText = cleanEffDate;
     if (document.getElementById('a4DocDept')) document.getElementById('a4DocDept').innerText = dept;
     if (document.getElementById('a4StructuredName')) document.getElementById('a4StructuredName').innerText = structName;
     if (document.getElementById('a4DarNo')) document.getElementById('a4DarNo').innerText = darNo;
     if (document.getElementById('a4FolderPath')) document.getElementById('a4FolderPath').innerText = folderPath;
-    if (document.getElementById('a4DistDate')) document.getElementById('a4DistDate').innerText = distDate;
+    if (document.getElementById('a4DistDate')) document.getElementById('a4DistDate').innerText = cleanEffDate;
     if (document.getElementById('a4ApprovedBy')) document.getElementById('a4ApprovedBy').innerText = approvedBy;
-    if (document.getElementById('a4TargetDepts')) document.getElementById('a4TargetDepts').innerText = targetDepts;
+    if (document.getElementById('a4TargetDepts')) document.getElementById('a4TargetDepts').innerText = targetDeptsText;
     if (document.getElementById('a4Notes')) document.getElementById('a4Notes').innerText = notes;
 
     // Set Purpose & Scope tailored to doc code
@@ -1985,7 +2053,7 @@
       document.getElementById('a4DocPurpose').innerHTML = `เอกสารฉบับนี้กำหนดขึ้นเพื่อให้กระบวนการปฏิบัติงานของ <strong>${docTitle} (${docCode})</strong> เป็นไปตามมาตรฐานเดียวกันในองค์กร ป้องกันข้อผิดพลาด ยกระดับประสิทธิภาพการดำเนินงาน สอดคล้องตามข้อกำหนดมาตรฐานระบบบริหารงานคุณภาพ ISO 9001:2026 และระบบความปลอดภัยสารสนเทศ ISO 27001`;
     }
     if (document.getElementById('a4DocScope')) {
-      document.getElementById('a4DocScope').innerHTML = `ระเบียบปฏิบัตินี้มีผลบังคับใช้กับบุคลากรและเจ้าหน้าที่ทุกคนในฝ่าย <strong>${targetDepts}</strong> ประจำโรงงานและสำนักงานทุกแห่งของ บริษัท คัมเวล คอร์ปอเรชั่น จำกัด (มหาชน)`;
+      document.getElementById('a4DocScope').innerHTML = `ระเบียบปฏิบัตินี้มีผลบังคับใช้กับบุคลากรและเจ้าหน้าที่ทุกคนใน <strong>${targetDeptsText}</strong> ประจำโรงงานและสำนักงานทุกแห่งของ บริษัท คัมเวล คอร์ปอเรชั่น จำกัด (มหาชน)`;
     }
 
     // Dynamic Procedure Steps Table tailored to doc type (QF = Form, QP = Procedure, WI = Work Instruction, PR = Procedure)
@@ -2048,6 +2116,30 @@
       }
     }
 
+    // Real Uploaded PDF Handler
+    const fileUrl = item.file_url;
+    const btnToggle = document.getElementById('btnTogglePdfView');
+    const pdfIframe = document.getElementById('pdfViewerIframe');
+    const pdfContainer = document.getElementById('pdfViewerContainer');
+    const a4Container = document.getElementById('a4DocumentContainer');
+    const toggleBtnText = document.getElementById('btnTogglePdfText');
+
+    if (fileUrl) {
+      if (btnToggle) btnToggle.classList.remove('d-none');
+      if (pdfIframe) pdfIframe.src = fileUrl;
+      // Show real PDF as primary viewer when file exists
+      isPdfViewActive = true;
+      if (pdfContainer) pdfContainer.classList.remove('d-none');
+      if (a4Container) a4Container.classList.add('d-none');
+      if (toggleBtnText) toggleBtnText.innerText = 'ดูใบปะหน้าควบคุม (Control Sheet)';
+    } else {
+      if (btnToggle) btnToggle.classList.add('d-none');
+      if (pdfIframe) pdfIframe.src = '';
+      isPdfViewActive = false;
+      if (pdfContainer) pdfContainer.classList.add('d-none');
+      if (a4Container) a4Container.classList.remove('d-none');
+    }
+
     // Check Ack button in Doc Viewer: ถ้ายังไม่ครบ และยังไม่ได้กดรับทราบ ให้แสดงปุ่ม
     const recipients = item.recipients || [];
     const isUserPending = !item.is_fully_acknowledged && !recipients.some(r => (r.emp_code === currentUserEmpCode || r.name.includes(currentUserName)) && r.is_acknowledged);
@@ -2083,24 +2175,51 @@
 
   function downloadCurrentPdf() {
     if (!activeDocData) return;
+    const fileUrl = activeDocData.file_url;
     const docCode = activeDocData.document_code || 'Document';
-    const fileName = activeDocData.parsed?.file_name || `${docCode}.pdf`;
+    const fileName = activeDocData.file_name || activeDocData.parsed?.file_name || `${docCode}.pdf`;
 
-    Swal.fire({
-      icon: 'success',
-      title: 'ดาวน์โหลดไฟล์เอกสารสำเร็จ!',
-      html: `
-        <div class="p-3 bg-light rounded-3 text-start mb-2 border small font-monospace">
-          <div><i class="ti tabler-file-type-pdf text-danger me-1"></i><strong>ชื่อไฟล์:</strong> ${fileName}</div>
-          <div><i class="ti tabler-folder text-warning me-1"></i><strong>โฟลเดอร์:</strong> ${activeDocData.folder_path || 'Document System'}</div>
-          <div><i class="ti tabler-check text-success me-1"></i><strong>สถานะ:</strong> ควบคุมในระบบ (Controlled Copy)</div>
-        </div>
-        <p class="text-muted small mb-0">ระบบได้จำลองการดาวน์โหลดไฟล์ PDF ต้นฉบับจาก Document System เรียบร้อยแล้ว</p>
-      `,
-      confirmButtonText: 'ตกลง',
-      confirmButtonColor: '#7367f0',
-      customClass: { popup: 'rounded-4 shadow-lg' }
-    });
+    if (fileUrl) {
+      const a = document.createElement('a');
+      a.href = fileUrl;
+      a.download = fileName;
+      a.target = '_blank';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'success',
+          title: 'ดาวน์โหลดไฟล์เอกสารสำเร็จ',
+          html: `<div class="p-2.5 bg-light rounded-3 text-start small border">
+            <div><i class="ti tabler-file-type-pdf text-danger me-1"></i><strong>ชื่อไฟล์:</strong> ${fileName}</div>
+            <div class="text-success mt-1"><i class="ti tabler-check me-1"></i>ดาวน์โหลดไฟล์เอกสารต้นฉบับจากระบบ QMES เรียบร้อย</div>
+          </div>`,
+          timer: 2500,
+          showConfirmButton: false,
+          customClass: { popup: 'rounded-4 shadow-lg' }
+        });
+      }
+    } else {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'info',
+          title: 'เอกสารควบคุมในระบบ',
+          html: `
+            <div class="p-3 bg-light rounded-3 text-start mb-2 border small font-monospace">
+              <div><i class="ti tabler-file-text text-primary me-1"></i><strong>รหัสเอกสาร:</strong> ${docCode}</div>
+              <div><i class="ti tabler-folder text-warning me-1"></i><strong>โฟลเดอร์:</strong> ${activeDocData.folder_path || 'Document System'}</div>
+              <div><i class="ti tabler-check text-success me-1"></i><strong>สถานะ:</strong> ควบคุมในระบบ (Controlled Copy)</div>
+            </div>
+            <p class="text-muted small mb-0">ท่านสามารถกดปุ่ม "พิมพ์เอกสาร" เพื่อพิมพ์หรือบันทึกเป็น PDF ฉบับทางการได้ทันที</p>
+          `,
+          confirmButtonText: 'ตกลง',
+          confirmButtonColor: '#7367f0',
+          customClass: { popup: 'rounded-4 shadow-lg' }
+        });
+      }
+    }
   }
 
   function openDarWorkflowFromDoc() {

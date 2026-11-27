@@ -1,9 +1,11 @@
 @php
   $pageConfigs = ['myLayout' => 'front'];
-  $heroBgImage = !empty($bgSettings['image_url']) 
-    ? (str_starts_with($bgSettings['image_url'], 'http') ? $bgSettings['image_url'] : asset($bgSettings['image_url']))
-    : asset('assets/img/portal/kumwell_dcc_hero_banner.jpg');
-  $heroOverlayPct = isset($bgSettings['overlay_opacity']) ? (int)$bgSettings['overlay_opacity'] : 70;
+  $heroBgImage = !empty($bgSettings['image_url'])
+      ? (str_starts_with($bgSettings['image_url'], 'http')
+          ? $bgSettings['image_url']
+          : asset($bgSettings['image_url']))
+      : asset('assets/img/portal/kumwell_dcc_hero_banner.jpg');
+  $heroOverlayPct = isset($bgSettings['overlay_opacity']) ? (int) $bgSettings['overlay_opacity'] : 70;
   $heroOverlayMid = $heroOverlayPct / 100;
   $heroOverlayStart = max(0, round($heroOverlayMid - 0.35, 2));
   $heroOverlayEnd = min(1, round($heroOverlayMid + 0.13, 2));
@@ -283,8 +285,8 @@
     }
 
     /* =========================================================
-           DCC ONLINE Quick Actions Grid (Responsive Desktop & Mobile)
-           ========================================================= */
+                                                         DCC ONLINE Quick Actions Grid (Responsive Desktop & Mobile)
+                                                         ========================================================= */
     .dcc-cards-grid {
       display: flex;
       flex-wrap: nowrap;
@@ -352,35 +354,100 @@
 
     .dcc-card-text {
       color: #ffffff;
-      font-size: 0.80rem;
+      font-size: 1.02rem;
       font-weight: 700;
-      letter-spacing: 0.1px;
+      letter-spacing: 0.15px;
       transition: color 0.2s ease;
       display: block;
-      margin-top: 3px;
-      line-height: 1.22;
-      word-break: break-word;
+      margin-top: 5px;
+      line-height: 1.34;
+      word-break: normal;
+      overflow-wrap: break-word;
       text-align: center;
       overflow: visible;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75), 0 2px 8px rgba(0, 0, 0, 0.4);
     }
 
-    /* Tablet Responsive (768px - 1199.98px) */
-    @media (min-width: 768px) and (max-width: 1199.98px) {
+    /* iPad / Tablet Portrait Responsive (768px - 991.98px) */
+    @media (min-width: 768px) and (max-width: 991.98px) {
+      .dcc-cards-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 16px !important;
+      }
+
+      .dcc-card {
+        background: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.32);
+        border-radius: 14px;
+        padding: 16px 14px;
+        min-height: 140px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+
+      .dcc-card-text {
+        font-size: 1rem !important;
+        line-height: 1.35 !important;
+      }
+    }
+
+    /* iPad Landscape & Small Laptop (992px - 1199.98px) */
+    @media (min-width: 992px) and (max-width: 1199.98px) {
       .dcc-cards-grid {
         display: grid !important;
         grid-template-columns: repeat(4, 1fr) !important;
-        gap: 14px !important;
+        gap: 12px !important;
       }
 
       .dcc-card {
         background: rgba(255, 255, 255, 0.18);
         border: 1px solid rgba(255, 255, 255, 0.32);
         border-radius: 12px;
-        padding: 12px 8px;
-        min-height: 135px;
+        padding: 10px 6px;
+        min-height: 130px;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
+      }
+
+      .dcc-card-icon-wrapper,
+      .dcc-glossy-svg {
+        width: 66px !important;
+        height: 66px !important;
+      }
+
+      .dcc-card-text {
+        font-size: 0.88rem !important;
+        line-height: 1.25 !important;
+      }
+    }
+
+    /* Notebook Responsive (1200px - 1399.98px) */
+    @media (min-width: 1200px) and (max-width: 1399.98px) {
+      .dcc-cards-grid {
+        gap: 8px !important;
+      }
+
+      .dcc-card {
+        padding: 4px 2px 6px 2px !important;
+      }
+
+      .dcc-card-icon-wrapper,
+      .dcc-glossy-svg {
+        width: 68px !important;
+        height: 68px !important;
+      }
+
+      .dcc-hero-symbol {
+        transform-origin: 34px 34px !important;
+      }
+
+      .dcc-card-text {
+        font-size: 0.88rem !important;
+        line-height: 1.25 !important;
+        margin-top: 4px !important;
       }
     }
 
@@ -450,12 +517,13 @@
       }
 
       .dcc-card-text {
-        font-size: 0.8rem !important;
+        font-size: 0.94rem !important;
         font-weight: 700 !important;
         white-space: normal !important;
-        line-height: 1.3 !important;
-        margin-top: 4px !important;
-        word-break: break-word !important;
+        line-height: 1.32 !important;
+        margin-top: 5px !important;
+        word-break: normal !important;
+        overflow-wrap: break-word !important;
         text-align: center !important;
         padding: 0 4px;
         max-width: 100% !important;
@@ -493,7 +561,7 @@
 
       .dcc-cards-grid .dcc-card:last-child .dcc-card-text {
         text-align: center !important;
-        font-size: 0.88rem !important;
+        font-size: 1.02rem !important;
         font-weight: 700 !important;
         margin-top: 4px !important;
         color: #fed7aa !important;
@@ -1056,11 +1124,11 @@
       width: 100%;
       height: 100%;
       min-height: 118px;
-      padding: 18px 28px;
+      padding: 16px 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 16px;
       background: linear-gradient(90deg, #e00b14 0%, #d00912 25%, #9b1328 35%, rgba(13, 40, 79, 0.94) 52%, rgba(13, 40, 79, 0.45) 72%, transparent 100%);
     }
@@ -1069,6 +1137,12 @@
       display: flex;
       align-items: center;
       gap: 16px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .doc-reg-banner-brand {
+      flex-shrink: 0;
     }
 
     .doc-reg-banner-icon-svg {
@@ -1080,54 +1154,68 @@
     }
 
     .doc-reg-banner-title {
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 800;
       letter-spacing: -0.2px;
       line-height: 1.2;
       color: #ffffff;
       margin-bottom: 2px;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      white-space: nowrap;
     }
 
     .doc-reg-banner-sub {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       color: #ffffff;
       letter-spacing: 0.5px;
       font-weight: 600;
       opacity: 0.95;
       line-height: 1;
+      white-space: nowrap;
     }
 
     .doc-reg-banner-divider {
       width: 2px;
-      height: 48px;
-      background: rgba(255, 255, 255, 0.65);
-      margin: 0 20px;
+      height: 44px;
+      background: rgba(255, 255, 255, 0.55);
+      margin: 0 18px;
+      flex-shrink: 0;
     }
 
     .doc-reg-banner-center {
       min-width: 0;
+      flex: 1 1 auto;
+      overflow: hidden;
     }
 
     .doc-reg-banner-topic {
-      font-size: 1.28rem;
+      font-size: 1.22rem;
       font-weight: 800;
       line-height: 1.25;
       color: #ffffff;
       margin-bottom: 3px;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .doc-reg-banner-desc {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: #ffffff;
       line-height: 1.4;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 650px;
+      max-width: 100%;
       opacity: 0.95;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    .doc-reg-banner-right {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
     }
 
     .doc-reg-banner-masterlink {
@@ -1144,6 +1232,8 @@
       gap: 6px;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
       transition: all 0.15s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
       z-index: 2;
     }
 
@@ -1152,6 +1242,48 @@
       color: #b91c1c !important;
       border-color: #ef4444;
       box-shadow: 0 4px 14px rgba(220, 38, 38, 0.3);
+    }
+
+    /* Responsive adjustments for Notebooks (1200px - 1440px / 1366px screen) */
+    @media (max-width: 1399.98px) {
+      .doc-reg-announcement-banner-overlay {
+        padding: 14px 20px;
+        gap: 12px;
+      }
+
+      .doc-reg-banner-left {
+        gap: 12px;
+      }
+
+      .doc-reg-banner-title {
+        font-size: 1.18rem;
+      }
+
+      .doc-reg-banner-divider {
+        margin: 0 12px;
+      }
+
+      .doc-reg-banner-topic {
+        font-size: 1.1rem;
+      }
+
+      .doc-reg-banner-desc {
+        font-size: 0.82rem;
+      }
+    }
+
+    /* Tablet/Mobile screens (< 768px) */
+    @media (max-width: 767.98px) {
+      .doc-reg-announcement-banner-overlay {
+        flex-wrap: wrap;
+        min-height: auto;
+        padding: 14px 16px;
+        gap: 10px;
+      }
+
+      .doc-reg-banner-title {
+        font-size: 1.1rem;
+      }
     }
 
     /* Left Announcement Paper Card (Style matching Reference Image 2) */
@@ -1416,23 +1548,26 @@
     .btn-reg-more-info {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      background: transparent;
-      color: #0f172a;
-      font-size: 0.82rem;
-      font-weight: 700;
+      gap: 4px;
+      background: #f8fafc;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+      font-size: 0.74rem;
+      font-weight: 600;
       padding: 4px 10px;
-      border-radius: 6px;
+      border-radius: 999px;
       text-decoration: none !important;
-      transition: all 0.15s ease;
+      transition: all 0.18s ease;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .btn-reg-more-info:hover,
     .reg-doc-item:hover .btn-reg-more-info {
       color: #1d3884;
-      background: rgba(29, 56, 132, 0.08);
-      transform: translateX(2px);
+      background: #eef2ff;
+      border-color: rgba(29, 56, 132, 0.25);
     }
 
     /* Left pane still uses joined code-rev group */
@@ -1475,56 +1610,184 @@
       line-height: 1.35;
     }
 
-    /* Interactive Document Rows */
-    .reg-doc-item {
-      flex: 1 1 auto;
+    /* Interactive Document List Container & Clean Rows */
+    .reg-doc-list-body {
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      padding: 15px 22px;
-      background: #ffffff;
-      border: none;
-      border-bottom: 1px solid #f1f5f9;
-      border-left: 4px solid transparent;
-      cursor: pointer;
-      text-decoration: none !important;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      position: relative;
+      gap: 8px;
+      background: #fafbfd;
     }
 
-    .reg-doc-item:last-child {
-      border-bottom: none;
+    .reg-doc-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 14px;
+      background: #ffffff;
+      border: 1px solid #eef2f6;
+      border-radius: 12px;
+      cursor: pointer;
+      text-decoration: none !important;
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
     }
 
     .reg-doc-item:hover {
-      background-color: #f8fafc;
-      border-left-color: #94a3b8;
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      transform: translateY(-1px);
+    }
+
+    .reg-doc-icon-box {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      border-radius: 10px;
+      background: #fff1f2;
+      color: #e11d48;
+      border: 1px solid #ffe4e6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      transition: all 0.18s ease;
+      margin-top: 2px;
+    }
+
+    .reg-doc-item:hover .reg-doc-icon-box {
+      background: #eef2ff;
+      color: #1d3884;
+      border-color: rgba(29, 56, 132, 0.2);
+    }
+
+    .reg-doc-code-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #1d3884;
+      background: #eef2ff;
+      padding: 2px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.15px;
+    }
+
+    .reg-doc-rev-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .reg-doc-type-text {
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: #475569;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 1px 7px;
+      border-radius: 6px;
+    }
+
+    .reg-doc-item-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #0f172a;
+      line-height: 1.45;
+      margin: 6px 0 7px 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      transition: color 0.18s ease;
+    }
+
+    .reg-doc-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .reg-doc-meta-info {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: #64748b;
+    }
+
+    .reg-doc-meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
 
     .reg-doc-item:hover .reg-doc-item-title {
-      color: #0284c7 !important;
-    }
-
-    .reg-doc-item:hover .btn-reg-more-info {
-      background-color: #e0f2fe;
-      color: #0284c7;
-      transform: translateX(2px);
+      color: #1d3884 !important;
     }
 
     .reg-doc-item.active-reg-doc {
-      background-color: #f0f7ff !important;
-      border-left-color: #0284c7 !important;
-      box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.12);
+      background-color: #f4f7ff !important;
+      border-color: rgba(29, 56, 132, 0.35) !important;
+      box-shadow: 0 4px 14px rgba(29, 56, 132, 0.08), inset 3px 0 0 #1d3884;
+    }
+
+    .reg-doc-item.active-reg-doc .reg-doc-icon-box {
+      background: #1d3884;
+      color: #ffffff;
+      border-color: #1d3884;
+      box-shadow: 0 3px 8px rgba(29, 56, 132, 0.25);
     }
 
     .reg-doc-item.active-reg-doc .reg-doc-item-title {
-      color: #0284c7 !important;
+      color: #1d3884 !important;
+      font-weight: 700;
     }
 
     .reg-doc-item.active-reg-doc .btn-reg-more-info {
-      background-color: #0284c7 !important;
+      background-color: #1d3884 !important;
+      border-color: #1d3884 !important;
       color: #ffffff !important;
-      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+      box-shadow: 0 2px 6px rgba(29, 56, 132, 0.22);
+    }
+
+    .reg-doc-item.active-reg-doc .btn-reg-more-info:hover {
+      background-color: #152a64 !important;
+      border-color: #152a64 !important;
+      color: #ffffff !important;
+      transform: translateX(2px);
+    }
+
+    .btn-masterlist-footer {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 9px 16px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: #1d3884 !important;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none !important;
+      border: 1px solid #e2e8f0;
+      transition: all 0.18s ease;
+    }
+
+    .btn-masterlist-footer:hover {
+      background: #1d3884;
+      color: #ffffff !important;
+      border-color: #1d3884;
+      box-shadow: 0 4px 12px rgba(29, 56, 132, 0.2);
     }
 
     .doc-row-detail-link {
@@ -1611,7 +1874,7 @@
       z-index: 0;
     }
 
-    .corporate-portal-section > .container {
+    .corporate-portal-section>.container {
       position: relative;
       z-index: 1;
     }
@@ -1727,13 +1990,14 @@
 
     /* --- 7. News Section (Clean Space Top-Bottom) --- */
     .news-section-styled {
-      padding: 5rem 0;
-      margin-bottom: 0;
+      padding: 5rem 0 3.5rem 0;
+      margin-bottom: 0 !important;
+      border-bottom: none !important;
     }
 
     @media (max-width: 767.98px) {
       .news-section-styled {
-        padding: 3rem 0;
+        padding: 3rem 0 2rem 0;
       }
     }
   </style>
@@ -1742,8 +2006,8 @@
 @section('content')
 
   <!-- ==========================================
-                 1. KUMWELL DCC HERO BANNER (ตามรูปที่ 4)
-                 ========================================== -->
+                                                               1. KUMWELL DCC HERO BANNER (ตามรูปที่ 4)
+                                                               ========================================== -->
   <section class="kumwell-hero-section position-relative py-5">
     <div class="container-fluid px-3 px-xl-5 h-100">
       <div class="row align-items-center justify-content-between h-100 g-4">
@@ -1758,70 +2022,71 @@
         @endphp
 
         <!-- Left: Background Visual Area (Collaborative Team & Futuristic QMS Hologram) -->
-        <div class="{{ $hasAnyHeroRightItem ? 'col-lg-7' : 'col-12' }} col-12 d-flex flex-column justify-content-center text-white">
+        <div
+          class="{{ $hasAnyHeroRightItem ? 'col-lg-7' : 'col-12' }} col-12 d-flex flex-column justify-content-center text-white">
           <!-- Hologram graphical elements are in the background image -->
         </div>
 
-        @if($hasAnyHeroRightItem)
-        <!-- Right: 3 Blue Pill Buttons + ISO 9001 Certified Box (ตามรูปที่ 4) -->
-        <div class="col-lg-5 col-12 d-flex flex-column align-items-center align-items-lg-end justify-content-center">
+        @if ($hasAnyHeroRightItem)
+          <!-- Right: 3 Blue Pill Buttons + ISO 9001 Certified Box (ตามรูปที่ 4) -->
+          <div class="col-lg-5 col-12 d-flex flex-column align-items-center align-items-lg-end justify-content-center">
 
-          @if($showBtnCert)
-          <!-- Button 1: Certificate ISO 9001:2026 -->
-          <a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#isoCertModal"
-            class="kumwell-pill-btn text-decoration-none mb-3">
-            {{ __('Certificate ISO 9001:2026') }}
-          </a>
-          @endif
+            @if ($showBtnCert)
+              <!-- Button 1: Certificate ISO 9001:2026 -->
+              <a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#isoCertModal"
+                class="kumwell-pill-btn text-decoration-none mb-3">
+                {{ __('Certificate ISO 9001:2026') }}
+              </a>
+            @endif
 
-          @if($showBtnManual)
-          <!-- Button 2: คู่มืออำนาจดำเนินการ -->
-          <a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#authorityManualModal"
-            class="kumwell-pill-btn text-decoration-none mb-3">
-            {{ __('คู่มืออำนาจดำเนินการ') }}
-          </a>
-          @endif
+            @if ($showBtnManual)
+              <!-- Button 2: คู่มืออำนาจดำเนินการ -->
+              <a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#authorityManualModal"
+                class="kumwell-pill-btn text-decoration-none mb-3">
+                {{ __('คู่มืออำนาจดำเนินการ') }}
+              </a>
+            @endif
 
-          @if($showBtnStatus)
-          <!-- Button 3: สถานะขึ้นทะเบียนเอกสาร -->
-          <a href="{{ route('front-registered-documents') }}" class="kumwell-pill-btn text-decoration-none mb-4">
-            {{ __('สถานะขึ้นทะเบียนเอกสาร') }}
-          </a>
-          @endif
+            @if ($showBtnStatus)
+              <!-- Button 3: สถานะขึ้นทะเบียนเอกสาร -->
+              <a href="{{ route('front-registered-documents') }}" class="kumwell-pill-btn text-decoration-none mb-4">
+                {{ __('สถานะขึ้นทะเบียนเอกสาร') }}
+              </a>
+            @endif
 
-          @if($showIsoBadge)
-          <!-- ISO Certified 9001 Card Box (ตามรูปที่ 4) -->
-          <div class="kumwell-cert-card shadow" data-bs-toggle="modal" data-bs-target="#isoCertModal" role="button"
-            title="ดูรายละเอียดใบรับรอง ISO 9001:2026">
-            <div class="d-flex align-items-center justify-content-between gap-3">
-              <div class="d-flex flex-column text-start">
-                <span class="cert-title">CERTIFIED</span>
-                <span class="cert-sub">ISO 9001</span>
-                <span class="cert-agency">Bureau Veritas Certification</span>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <!-- BV Shield Logo -->
-                <div class="bv-badge">
-                  <svg width="32" height="38" viewBox="0 0 34 42" fill="none"
-                    xmlns="http://www.w3.org/2000/svg">
-                    <path d="M17 1L33 6V20C33 30 25 38 17 41C9 38 1 30 1 20V6L17 1Z" fill="#b91c1c" stroke="#ffffff"
-                      stroke-width="1.5" />
-                    <path d="M9 19L15 25L25 13" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"
-                      stroke-linejoin="round" />
-                  </svg>
+            @if ($showIsoBadge)
+              <!-- ISO Certified 9001 Card Box (ตามรูปที่ 4) -->
+              <div class="kumwell-cert-card shadow" data-bs-toggle="modal" data-bs-target="#isoCertModal" role="button"
+                title="ดูรายละเอียดใบรับรอง ISO 9001:2026">
+                <div class="d-flex align-items-center justify-content-between gap-3">
+                  <div class="d-flex flex-column text-start">
+                    <span class="cert-title">CERTIFIED</span>
+                    <span class="cert-sub">ISO 9001</span>
+                    <span class="cert-agency">Bureau Veritas Certification</span>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <!-- BV Shield Logo -->
+                    <div class="bv-badge">
+                      <svg width="32" height="38" viewBox="0 0 34 42" fill="none"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17 1L33 6V20C33 30 25 38 17 41C9 38 1 30 1 20V6L17 1Z" fill="#b91c1c" stroke="#ffffff"
+                          stroke-width="1.5" />
+                        <path d="M9 19L15 25L25 13" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg>
+                    </div>
+                    <!-- UKAS Stamp Box -->
+                    <div class="ukas-box">
+                      <span class="ukas-crown">♚</span>
+                      <span class="ukas-text">UKAS</span>
+                      <span class="ukas-sub">MANAGEMENT<br>SYSTEMS</span>
+                    </div>
+                  </div>
                 </div>
-                <!-- UKAS Stamp Box -->
-                <div class="ukas-box">
-                  <span class="ukas-crown">♚</span>
-                  <span class="ukas-text">UKAS</span>
-                  <span class="ukas-sub">MANAGEMENT<br>SYSTEMS</span>
-                </div>
               </div>
-            </div>
+            @endif
+
           </div>
-          @endif
-
-        </div>
         @endif
 
       </div>
@@ -1829,8 +2094,8 @@
   </section>
 
   <!-- ==========================================
-                 2. NEWS TICKER STRIP (ตามรูปที่ 4)
-                 ========================================== -->
+                                                               2. NEWS TICKER STRIP (ตามรูปที่ 4)
+                                                               ========================================== -->
   <div class="kumwell-news-strip d-flex align-items-stretch">
     <!-- Red Badge -->
     <div class="kumwell-news-badge d-flex align-items-center justify-content-center">
@@ -1860,8 +2125,8 @@
   </div>
 
   <!-- ==========================================
-                 3. DCC ONLINE SECTION (ตามรูปที่ 4)
-                 ========================================== -->
+                                                               3. DCC ONLINE SECTION (ตามรูปที่ 4)
+                                                               ========================================== -->
   <section class="kumwell-dcc-online py-4 py-lg-5">
     <div class="container-fluid px-3 px-xl-5">
       <div class="row align-items-center">
@@ -1938,7 +2203,7 @@
                   </g>
                 </svg>
               </div>
-              <span class="dcc-card-text">การขึ้นทะเบียน<br class="d-none d-xl-inline">เอกสาร</span>
+              <span class="dcc-card-text">การขึ้นทะเบียน<br>เอกสาร</span>
             </a>
 
             <!-- Card 3: Master การแจกจ่ายเอกสาร -->
@@ -1992,11 +2257,11 @@
                   </g>
                 </svg>
               </div>
-              <span class="dcc-card-text">Master การแจกจ่าย<br class="d-none d-xl-inline">เอกสาร</span>
+              <span class="dcc-card-text">Master การแจกจ่าย<br>เอกสาร</span>
             </a>
 
             <!-- Card 4: KPI Tracking -->
-            <a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#kpiTrackingModal"
+            <a href="{{ route('front-kpi') }}"
               class="dcc-card text-decoration-none d-flex flex-column align-items-center text-center">
               <div class="dcc-card-icon-wrapper mb-1">
                 <svg class="dcc-glossy-svg" viewBox="0 0 80 80" width="80" height="80"
@@ -2095,8 +2360,7 @@
                   </g>
                 </svg>
               </div>
-              <span class="dcc-card-text" style="color: #fde68a;">แจ้งส่งซ่อม<br
-                  class="d-none d-xl-inline">เครื่องมือวัด</span>
+              <span class="dcc-card-text" style="color: #fde68a;">แจ้งส่งซ่อม<br>เครื่องมือวัด</span>
             </a>
 
             <!-- Card 6: แจ้งยกเลิกเครื่องมือวัด -->
@@ -2146,8 +2410,7 @@
                   </g>
                 </svg>
               </div>
-              <span class="dcc-card-text" style="color: #fca5a5;">แจ้งยกเลิก<br
-                  class="d-none d-xl-inline">เครื่องมือวัด</span>
+              <span class="dcc-card-text" style="color: #fca5a5;">แจ้งยกเลิก<br>เครื่องมือวัด</span>
             </a>
 
             <!-- Card 7: ปฏิทินแผนสอบเทียบประจำปี (Calibration Schedule Calendar) -->
@@ -2274,8 +2537,8 @@
   </section>
 
   <!-- ==========================================
-                 4. DOCUMENT REGISTRATION (ขึ้นทะเบียนเอกสาร พร้อมรายละเอียดเบื้องต้นด้านซ้ายและลงวันที่)
-                 ========================================== -->
+                                                               4. DOCUMENT REGISTRATION (ขึ้นทะเบียนเอกสาร พร้อมรายละเอียดเบื้องต้นด้านซ้ายและลงวันที่)
+                                                               ========================================== -->
   <section class="doc-reg-section-styled" id="document-registration">
 
     {{-- Original Section SVG Watermarks (พื้นหลังเดิมคงไว้) --}}
@@ -2380,7 +2643,7 @@
               <path d="M38 13C41.5 16.5 43.5 20 43.5 24C43.5 28 41.5 31.5 38 35" stroke="#ffffff" stroke-width="3"
                 stroke-linecap="round" />
             </svg>
-            <div>
+            <div class="doc-reg-banner-brand">
               <div class="doc-reg-banner-title">{{ __('ประกาศประชาสัมพันธ์') }}</div>
               <div class="doc-reg-banner-sub">Announcement</div>
             </div>
@@ -2390,7 +2653,7 @@
               <div class="doc-reg-banner-desc">{{ __('จัดการเอกสารตามแผนและจัดทำบัญชีเอกสารทะเบียนเอกสาร') }}</div>
             </div>
           </div>
-          <div class="d-flex align-items-center gap-3 ms-auto">
+          <div class="doc-reg-banner-right ms-auto">
             <a href="{{ route('front-registered-documents') }}" class="doc-reg-banner-masterlink"
               title="ดูคลังเอกสารทั้งหมด">
               <i class="ti tabler-files fs-6"></i>
@@ -2413,7 +2676,7 @@
                 <span>{{ __('ประกาศใหม่') }}</span>
               </span>
               <div
-                class="badge bg-label-secondary text-muted fw-normal d-inline-flex align-items-center gap-1.5 px-3 py-1.5 rounded-pill"
+                class="badge bg-label-secondary text-muted fw-normal d-inline-flex align-items-center gap-1 px-3 py-2 rounded-pill"
                 style="font-size: 0.80rem;">
                 <i class="ti tabler-calendar fs-6 opacity-75"></i>
                 <span>ประกาศเมื่อ:</span>
@@ -2431,86 +2694,83 @@
             <!-- Meta: Department, Category, Document Code & Rev Badges -->
             <div class="doc-announcement-meta">
               <span
-                class="badge bg-label-secondary text-secondary d-inline-flex align-items-center gap-1.5 px-2.5 py-1.5 rounded-pill"
+                class="badge bg-label-secondary text-secondary d-inline-flex align-items-center gap-1 px-3 py-2 rounded-pill"
                 style="font-size: 0.78rem;">
                 <i class="ti tabler-building fs-6 opacity-75"></i>
                 <span>โดย:</span>
                 <strong class="text-dark" id="reg-detail-dept">{{ $featuredDoc['dept'] ?? 'QA Department' }}</strong>
               </span>
-              <span
-                class="badge bg-label-info text-info d-inline-flex align-items-center gap-1.5 px-2.5 py-1.5 rounded-pill"
+              <span class="badge bg-label-info text-info d-inline-flex align-items-center gap-1 px-3 py-2 rounded-pill"
                 style="font-size: 0.78rem;">
                 <i class="ti tabler-folder fs-6 opacity-75"></i>
                 <span id="reg-detail-type">เอกสารระบบคุณภาพ ({{ $featuredDoc['type'] ?? 'Procedure' }})</span>
               </span>
               <span
-                class="badge bg-label-primary text-primary font-monospace fw-bold d-inline-flex align-items-center gap-1.5 px-2.5 py-1.5 rounded-pill"
+                class="badge bg-label-primary text-primary font-monospace fw-bold d-inline-flex align-items-center gap-1 px-3 py-2 rounded-pill"
                 style="font-size: 0.78rem;">
                 <i class="ti tabler-file-code fs-6"></i>
                 <span id="reg-detail-code">{{ $featuredDoc['code'] ?? 'QA-PR-002' }}</span>
-                <span class="opacity-50">&bull;</span>
-                <span id="reg-detail-rev">Rev.{{ $featuredDoc['rev'] ?? '03' }}</span>
+                <span class="opacity-50 mx-1">&bull;</span>
+                <span
+                  id="reg-detail-rev">Rev.{{ !empty($featuredDoc['rev']) && $featuredDoc['rev'] !== '-' ? $featuredDoc['rev'] : '00' }}</span>
               </span>
             </div>
 
-            <!-- Decorative Blue Accent Box with Checklist Icon & Main Statement -->
-            <div class="doc-announcement-banner-box">
-              <div class="doc-announcement-icon-bubble">
-                <i class="ti tabler-file-check fs-2 text-primary"></i>
-              </div>
-              <div class="flex-grow-1 min-w-0">
-                <div class="d-flex align-items-center gap-1.5 text-primary fw-bold text-uppercase mb-1"
-                  style="font-size: 0.72rem; letter-spacing: 0.5px;">
-                  <i class="ti tabler-sparkles fs-6"></i>
-                  <span>{{ __('สาระสำคัญของเอกสาร (Key Summary)') }}</span>
+            @php
+              $initFileUrl = $featuredDoc['file_url'] ?? '';
+              if (empty($initFileUrl) && !empty($featuredDoc['file_name'])) {
+                  $initFileUrl = asset('assets/pdf/' . $featuredDoc['file_name']);
+              }
+              if (empty($initFileUrl)) {
+                  $initFileUrl = asset('assets/pdf/QA-PR-002-Rev03.pdf');
+              }
+              $initFileExt = strtolower(
+                  $featuredDoc['file_ext'] ?? pathinfo($initFileUrl, PATHINFO_EXTENSION) ?: 'pdf',
+              );
+              $isInitImg = in_array($initFileExt, ['jpg', 'jpeg', 'png', 'webp', 'gif']);
+            @endphp
+
+            <!-- Live Document Viewer Container (แสดงเอกสารจริง ไม่ใช้ข้อมูลจำลอง) -->
+            <div class="mt-2 mb-3">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <span class="fw-bold text-dark small d-inline-flex align-items-center gap-1 text-nowrap">
+                  <i class="ti tabler-file-analytics text-primary fs-5"></i>
+                  <span>ตัวอย่างไฟล์เอกสารจริง (Live Document Viewer)</span>
+                </span>
+                <div class="d-flex align-items-center gap-2 min-w-0 ms-auto" style="max-width: 100%;">
+                  <span class="badge bg-label-primary font-monospace text-truncate" style="max-width: 220px;"
+                    title="{{ $featuredDoc['file_name'] ?? $featuredDoc['code'] . '.pdf' }}"
+                    id="reg-detail-badge-filename">{{ $featuredDoc['file_name'] ?? $featuredDoc['code'] . '.pdf' }}</span>
+                  <a href="{{ $initFileUrl }}" target="_blank" id="reg-detail-open-tab-btn"
+                    class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 text-nowrap flex-shrink-0 py-1 px-2"
+                    style="font-size: 0.78rem;" title="เปิดดูแท็บใหม่">
+                    <i class="ti tabler-external-link fs-6"></i>
+                    <span>เปิดแท็บใหม่</span>
+                  </a>
                 </div>
-                <div class="doc-announcement-banner-text" id="reg-detail-highlight">
-                  จัดการเอกสารตามแผนและจัดทำบัญชีเอกสารทะเบียนเอกสารที่ได้รับมอบหมาย
-                  เพื่อให้การควบคุมเอกสารเป็นไปอย่างมีประสิทธิภาพ
+              </div>
+
+              <!-- Real Document Viewer Stage -->
+              <div class="rounded-3 border shadow-sm overflow-hidden bg-dark position-relative" style="height: 520px;">
+                <iframe id="reg-detail-pdf-iframe" src="{{ $initFileUrl }}#toolbar=1&navpanes=0"
+                  class="w-100 h-100 border-0 {{ $isInitImg ? 'd-none' : '' }}" title="Live PDF Document Viewer">
+                  <div class="p-4 text-center text-white">
+                    เบราว์เซอร์ไม่รองรับการแสดงตัวอย่าง PDF ในตัว
+                    <a href="{{ $initFileUrl }}" target="_blank"
+                      class="btn btn-warning btn-sm ms-2">คลิกที่นี่เพื่อเปิดดูเอกสาร</a>
+                  </div>
+                </iframe>
+                <div id="reg-detail-img-container"
+                  class="{{ $isInitImg ? '' : 'd-none' }} w-100 h-100 d-flex align-items-center justify-content-center p-3 bg-dark bg-opacity-25"
+                  style="overflow-y: auto;">
+                  <img id="reg-detail-img" src="{{ $isInitImg ? $initFileUrl : '' }}" alt="Document"
+                    class="img-fluid rounded shadow bg-white p-2" style="max-height: 480px; object-fit: contain;">
                 </div>
               </div>
             </div>
 
-            <!-- Point 1: วัตถุประสงค์ (Purpose & Objective) -->
-            <div class="doc-info-section-card section-purpose">
-              <div class="doc-info-header">
-                <span class="doc-info-badge badge-purpose">1</span>
-                <div class="doc-info-title">{{ __('วัตถุประสงค์ (Purpose & Objective)') }}</div>
-              </div>
-              <div class="doc-info-body" id="reg-detail-purpose">
-                เอกสารนี้มีวัตถุประสงค์เพื่อให้เจ้าหน้าที่ที่เกี่ยวข้องทราบวิธีการควบคุมและจัดการความไม่สอดคล้อง
-                (Nonconformity) และการปฏิบัติการแก้ไข (Corrective Action) รวมถึงการป้องกัน (Preventive Action)
-                อย่างมีประสิทธิภาพ สอดคล้องตามมาตรฐาน ISO 9001:2026 และระบบการจัดการคุณภาพของบริษัท
-              </div>
-            </div>
-
-            <!-- Point 2: ขอบเขตการบังคับใช้ (Scope) -->
-            <div class="doc-info-section-card section-scope">
-              <div class="doc-info-header">
-                <span class="doc-info-badge badge-scope">2</span>
-                <div class="doc-info-title">{{ __('ขอบเขตการบังคับใช้ (Scope)') }}</div>
-              </div>
-              <div class="doc-info-body" id="reg-detail-scope">
-                ครอบคลุมการปฏิบัติตามข้อกำหนดของหน่วยงาน <strong
-                  id="reg-detail-scope-dept">{{ $featuredDoc['dept'] ?? 'QA / QC' }}</strong> และโรงงาน <strong>All
-                  Factories (ทุกโรงงาน/สำนักงานใหญ่)</strong> สำหรับงานที่เกี่ยวข้อง เช่น การจัดทำเอกสาร การแก้ไขปัญหา
-                และการปฏิบัติเพื่อป้องกันไม่ให้เกิดปัญหาซ้ำ
-              </div>
-            </div>
-
-            <!-- Point 3: เหตุผลในการจัดทำ / ข้อมูลความเปลี่ยนแปลง -->
-            <div class="doc-info-section-card section-changes">
-              <div class="doc-info-header">
-                <span class="doc-info-badge badge-changes">3</span>
-                <div class="doc-info-title">{{ __('เหตุผลในการจัดทำ / ข้อมูลความเปลี่ยนแปลง') }}</div>
-              </div>
-              <div class="doc-info-body" id="reg-detail-desc">
-                {{ $featuredDoc['description'] ?: 'กำหนดแนวทางการปฏิบัติงานที่ชัดเจน เพื่อให้เกิดความสอดคล้องกับมาตรฐานการจัดการ (Root Cause Analysis) รวมทั้งเพื่อป้องกันการเกิดซ้ำและปรับปรุงให้ดียิ่งขึ้น' }}
-              </div>
-            </div>
-
-            <!-- Attachment Box -->
-            <div class="doc-announcement-attachment-box">
+            <!-- Attachment & Action Box (เอกสารแนบต้นฉบับจริง) -->
+            <div class="doc-announcement-attachment-box mb-3">
               <div class="d-flex align-items-center gap-3 min-w-0">
                 <div
                   class="avatar avatar-sm bg-label-danger rounded-2 d-flex align-items-center justify-content-center flex-shrink-0">
@@ -2518,37 +2778,45 @@
                 </div>
                 <div class="min-w-0">
                   <div class="text-muted" style="font-size: 0.72rem; font-weight: 600; text-transform: uppercase;">
-                    {{ __('เอกสารแนบ') }}</div>
+                    {{ __('เอกสารแนบต้นฉบับ') }}</div>
                   <div class="fw-bold text-dark text-truncate" id="reg-detail-filename" style="font-size: 0.85rem;"
-                    title="{{ $featuredDoc['file_name'] ?? 'document.pdf' }}">
+                    title="{{ $featuredDoc['file_name'] ?? $featuredDoc['code'] . '.pdf' }}">
                     {{ $featuredDoc['file_name'] ?? $featuredDoc['code'] . '.pdf' }}
                   </div>
                   <div class="text-muted small" style="font-size: 0.74rem;">
-                    <span id="reg-detail-filesize">{{ $featuredDoc['file_size'] ?? '848 KB' }}</span>
+                    <span id="reg-detail-filesize">{{ $featuredDoc['file_size'] ?? '3.4 MB' }}</span> &bull;
+                    <span class="text-success fw-semibold"><i class="ti tabler-shield-check me-0.5"></i>เอกสารจริงในระบบ
+                      (Verified PDF)</span>
                   </div>
                 </div>
               </div>
 
-              @php
-                $initialDownloadUrl =
-                    !empty($featuredDoc['has_real_pdf']) && !empty($featuredDoc['file_url'])
-                        ? $featuredDoc['file_url']
-                        : url('/document-center/detail/' . ($featuredDoc['id'] ?? 1));
-              @endphp
-              <a href="{{ $initialDownloadUrl }}" id="reg-detail-download-btn" target="_blank"
-                class="btn btn-icon btn-outline-primary rounded-circle shadow-xs flex-shrink-0"
-                title="{{ __('ดาวน์โหลดเอกสารแนบ') }}" aria-label="{{ __('ดาวน์โหลดเอกสารแนบ') }}">
+              <a href="{{ $initFileUrl }}" id="reg-detail-download-btn"
+                download="{{ $featuredDoc['file_name'] ?? 'document.pdf' }}" target="_blank"
+                class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1.5 rounded-pill px-3 py-1.5 shadow-xs flex-shrink-0"
+                title="{{ __('ดาวน์โหลดเอกสารจริง') }}" aria-label="{{ __('ดาวน์โหลดเอกสารจริง') }}">
                 <i class="ti tabler-download fs-5"></i>
+                <span>{{ __('ดาวน์โหลดเอกสารจริง') }}</span>
               </a>
             </div>
 
-            <!-- Footer Action Buttons: กลับไปหน้าหลัก & ยืนยันรับทราบประกาศ (ตามกรอบแดง รูปที่ 1 และ 2) -->
+            <!-- Footer Action Buttons: กลับไปหน้าหลัก, ดูข้อมูลฉบับเต็ม & ยืนยันรับทราบประกาศ -->
             <div class="doc-announcement-footer-actions">
-              <a href="{{ url('/') }}"
-                class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 px-3 py-1.5 rounded-pill">
-                <i class="ti tabler-arrow-left fs-6"></i>
-                <span>{{ __('กลับไปหน้าหลัก') }}</span>
-              </a>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <a href="{{ url('/') }}"
+                  class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 px-3 py-1.5 rounded-pill">
+                  <i class="ti tabler-arrow-left fs-6"></i>
+                  <span>{{ __('กลับไปหน้าหลัก') }}</span>
+                </a>
+
+                <a href="{{ url('/document-center/detail/' . ($featuredDoc['id'] ?? 1)) }}"
+                  id="reg-detail-view-more-btn"
+                  class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 px-3 py-1.5 rounded-pill"
+                  title="{{ __('ดูรายละเอียดเอกสารฉบับเต็ม') }}">
+                  <i class="ti tabler-file-description fs-6"></i>
+                  <span>{{ __('ดูข้อมูลฉบับเต็ม') }}</span>
+                </a>
+              </div>
 
               <button type="button" class="btn-announcement-ack" onclick="handleAnnouncementAck(this)"
                 title="ยืนยันรับทราบประกาศ">
@@ -2562,22 +2830,33 @@
 
         <!-- ด้านขวา: รายการเอกสารที่ขึ้นทะเบียนในระบบ -->
         <div class="col-lg-5">
-          <div class="card h-100 doc-reg-card d-flex flex-column">
+          <div class="card h-100 doc-reg-card d-flex flex-column overflow-hidden">
 
-            <!-- Navy Gradient Header with Book Icon -->
+            <!-- Navy Gradient Header -->
             <div class="doc-reg-card-header doc-reg-dark-header d-flex align-items-center justify-content-between">
-              <div class="d-flex align-items-center gap-2">
-                <span style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; background: rgba(255, 255, 255, 0.18); border-radius: 8px; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.28);">
+              <div class="d-flex align-items-center gap-2.5">
+                <span
+                  style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; background: rgba(255, 255, 255, 0.16); border-radius: 9px; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.24);">
                   <i class="ti tabler-files fs-5"></i>
                 </span>
-                <h6 class="fw-bold mb-0 text-white" style="font-size: 0.96rem; letter-spacing: 0.2px;">
-                  {{ __('เอกสารที่เกี่ยวข้อง') }}</h6>
+                <div>
+                  <h6 class="fw-bold mb-0 text-white" style="font-size: 0.96rem; letter-spacing: 0.2px;">
+                    {{ __('เอกสารที่เกี่ยวข้อง') }}</h6>
+                  <div class="text-white opacity-75" style="font-size: 0.72rem;">คลิกเพื่อดูตัวอย่างเอกสารด้านซ้าย</div>
+                </div>
               </div>
+              <span class="badge rounded-pill px-2.5 py-1 fw-semibold"
+                style="background: rgba(255, 255, 255, 0.16); color: #ffffff; font-size: 0.72rem; border: 1px solid rgba(255, 255, 255, 0.2);">
+                {{ count($latestDocs) }} รายการล่าสุด
+              </span>
             </div>
 
-            <!-- Interactive Document Rows (Matching Reference Card 2 Style) -->
-            <div class="flex-grow-1 d-flex flex-column">
+            <!-- Clean Interactive Document List -->
+            <div class="flex-grow-1 reg-doc-list-body">
               @foreach ($latestDocs as $index => $doc)
+                @php
+                  $safeRev = !empty($doc['rev']) && $doc['rev'] !== '-' ? $doc['rev'] : '00';
+                @endphp
                 <div role="button" tabindex="0" class="reg-doc-item {{ $index === 0 ? 'active-reg-doc' : '' }}"
                   data-id="{{ $doc['id'] }}" data-code="{{ $doc['code'] }}" data-rev="{{ $doc['rev'] }}"
                   data-type="{{ $doc['type'] }}" data-title="{{ $doc['title'] }}"
@@ -2593,44 +2872,52 @@
                   data-hasuploaded="{{ !empty($doc['has_uploaded_file']) ? '1' : '0' }}" onclick="selectRegDoc(this)"
                   onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRegDoc(this);}">
 
-                  {{-- Row 1: Code badge, Rev badge, Type badge (Left) | Calendar + Date (Right) --}}
-                  <div class="d-flex w-100 justify-content-between align-items-center mb-1.5 gap-2 flex-wrap">
-                    <div class="d-flex align-items-center gap-1.5 flex-wrap">
-                      <span class="badge bg-label-primary font-monospace fw-bold px-2 py-1 rounded-pill" style="font-size: 0.74rem;">
-                        <i class="ti tabler-file-code me-1"></i>{{ $doc['code'] }}<span class="opacity-50 mx-1">&bull;</span>Rev.{{ $doc['rev'] }}
-                      </span>
-                      <span class="badge bg-label-info px-2 py-1 rounded-pill fw-semibold" style="font-size: 0.73rem;">
-                        {{ $doc['type'] }}
-                      </span>
-                    </div>
-                    <div class="text-end text-nowrap text-muted small d-inline-flex align-items-center gap-1" style="font-size: 0.75rem;">
-                      <i class="ti tabler-calendar fs-6 opacity-75"></i>
-                      <span>{{ $doc['thai_date'] ?: $doc['effective_date'] }}</span>
-                    </div>
+                  {{-- Left: Clean File Type Icon --}}
+                  <div class="reg-doc-icon-box" aria-hidden="true">
+                    <i class="ti tabler-file-type-pdf"></i>
                   </div>
 
-                  {{-- Row 2: Document Title --}}
-                  <h6 class="fw-bold mb-1.5 reg-doc-item-title lh-base" style="font-size: 0.91rem; color: #0f172a;">
-                    {{ $doc['title'] }}
-                  </h6>
-
-                  {{-- Row 3: File info + Scope (Left) | Action Pill Button (Right) --}}
-                  <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mt-1">
-                    <div class="text-muted d-flex align-items-center gap-2 flex-wrap" style="font-size: 0.76rem;">
-                      <span class="badge bg-label-danger rounded-pill px-2 py-0.5 d-inline-flex align-items-center gap-1" style="font-size: 0.72rem;">
-                        <i class="ti tabler-file-type-pdf fs-6"></i>{{ $doc['file_size'] ?? '120 KB' }}
-                      </span>
-                      <span class="text-muted opacity-50">&middot;</span>
-                      <span class="d-inline-flex align-items-center gap-1 text-truncate" style="max-width: 210px;">
-                        <i class="ti tabler-building opacity-75"></i>{{ $doc['dept'] }}
+                  {{-- Right: Structured Content --}}
+                  <div class="flex-grow-1 min-w-0">
+                    {{-- Top Line: Code + Rev + Type --}}
+                    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                      <div class="d-flex align-items-center gap-1.5 flex-wrap">
+                        <span class="reg-doc-code-text">{{ $doc['code'] }}</span>
+                        <span class="reg-doc-rev-text">Rev.{{ $safeRev }}</span>
+                        <span class="reg-doc-type-text">{{ $doc['type'] }}</span>
+                      </div>
+                      <span class="text-muted d-inline-flex align-items-center gap-1 text-nowrap"
+                        style="font-size: 0.72rem;">
+                        <i class="ti tabler-calendar opacity-75"></i>
+                        {{ $doc['thai_date'] ?: $doc['effective_date'] }}
                       </span>
                     </div>
 
-                    {{-- Action Link --}}
-                    <span class="btn-reg-more-info" title="คลิกเพื่อดูข้อมูลเพิ่มเติม">
-                      <span>{{ __('ดูข้อมูล') }}</span>
-                      <i class="ti tabler-arrow-right fs-6"></i>
-                    </span>
+                    {{-- Middle Line: Clear Document Title --}}
+                    <h6 class="reg-doc-item-title" title="{{ $doc['title'] }}">
+                      {{ $doc['title'] }}
+                    </h6>
+
+                    {{-- Bottom Line: Dept & File Size (Left) | Clean Detail Pill (Right) --}}
+                    <div class="reg-doc-meta-row">
+                      <div class="reg-doc-meta-info">
+                        <span class="reg-doc-meta-chip">
+                          <i class="ti tabler-building opacity-75"></i>
+                          <span class="text-truncate" style="max-width: 140px;">{{ $doc['dept'] }}</span>
+                        </span>
+                        <span class="opacity-50">&bull;</span>
+                        <span class="reg-doc-meta-chip">
+                          <i class="ti tabler-file-description opacity-75"></i>
+                          <span>PDF {{ $doc['file_size'] ?? '120 KB' }}</span>
+                        </span>
+                      </div>
+
+                      <a href="{{ url('/document-center/detail/' . ($doc['id'] ?? 1)) }}" class="btn-reg-more-info"
+                        title="{{ __('คลิกเพื่อดูรายละเอียดเอกสารฉบับเต็ม') }}" onclick="event.stopPropagation();">
+                        <span>{{ __('ดูข้อมูล') }}</span>
+                        <i class="ti tabler-arrow-right" style="font-size: 0.85rem;"></i>
+                      </a>
+                    </div>
                   </div>
 
                 </div>
@@ -2638,10 +2925,11 @@
             </div>
 
             <!-- Clean Bottom Footer Bar -->
-            <div class="px-4 py-3 border-top bg-white text-center" style="border-color: #f1f5f9 !important; padding-top: 16px !important; padding-bottom: 16px !important;">
-              <a href="{{ route('front-registered-documents') }}" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1.5 rounded-pill px-3.5 py-1.5 fw-semibold shadow-xs">
+            <div class="p-3 border-top bg-white" style="border-color: #eef2f6 !important;">
+              <a href="{{ route('front-registered-documents') }}" class="btn-masterlist-footer">
+                <i class="ti tabler-books fs-5"></i>
                 <span>{{ __('ดูคลังเอกสารที่ขึ้นทะเบียนทั้งหมด (Master List)') }}</span>
-                <i class="ti tabler-arrow-right fs-6"></i>
+                <i class="ti tabler-arrow-right fs-6 ms-1"></i>
               </a>
             </div>
 
@@ -2654,9 +2942,9 @@
   </section>
 
   <!-- ==========================================
-                 5. CORPORATE ANNOUNCEMENTS & POLICIES (แยกคนละบรรทัด กรอบเพรียว คมชัด ไม่ฟุ้ง)
-                 & BOTTOM PROCEDURE BAR (ส่วนที่ 4: แถบขั้นตอนการปฏิบัติงาน 4 ช่อง)
-                 ========================================== -->
+                                                               5. CORPORATE ANNOUNCEMENTS & POLICIES (แยกคนละบรรทัด กรอบเพรียว คมชัด ไม่ฟุ้ง)
+                                                               & BOTTOM PROCEDURE BAR (ส่วนที่ 4: แถบขั้นตอนการปฏิบัติงาน 4 ช่อง)
+                                                               ========================================== -->
   <section class="corporate-portal-section">
     <div class="container">
 
@@ -2879,9 +3167,9 @@
   </section>
 
   <!-- ==========================================
-                 6. NEWS & ACTIVITIES (ข่าวและกิจกรรม พร้อมรูปภาพข่าวที่สร้างขึ้น)
-                 ========================================== -->
-  <section class="news-section-styled bg-white border-top border-bottom" id="news-section">
+                                                               6. NEWS & ACTIVITIES (ข่าวและกิจกรรม พร้อมรูปภาพข่าวที่สร้างขึ้น)
+                                                               ========================================== -->
+  <section class="news-section-styled bg-white border-top" id="news-section">
     <div class="container">
 
       <!-- News Announcement Header Banner (ตรงตามที่ระบุในรูปภาพ) -->
@@ -2958,7 +3246,7 @@
               <path d="M38 13C41.5 16.5 43.5 20 43.5 24C43.5 28 41.5 31.5 38 35" stroke="#ffffff" stroke-width="3"
                 stroke-linecap="round" />
             </svg>
-            <div>
+            <div class="doc-reg-banner-brand">
               <div class="doc-reg-banner-title">{{ __('ประกาศประชาสัมพันธ์') }}</div>
               <div class="doc-reg-banner-sub">Announcement</div>
             </div>
@@ -2969,7 +3257,7 @@
                 {{ __('ข่าวสารประชาสัมพันธ์ ความเคลื่อนไหว และประกาศของระบบควบคุมเอกสาร บริษัท Kumwell') }}</div>
             </div>
           </div>
-          <div class="d-flex align-items-center gap-3 ms-auto">
+          <div class="doc-reg-banner-right ms-auto">
             <a href="{{ route('front-news') }}" class="doc-reg-banner-masterlink" title="ดูข่าวทั้งหมด">
               <i class="ti tabler-news fs-6"></i>
               <span>{{ __('ข่าวทั้งหมด') }}</span>
@@ -3070,8 +3358,8 @@
 
   <!-- Modal Contact DCC -->
   <!-- ==========================================
-                 MODALS FOR KUMWELL DCC HERO & ACTIONS
-                 ========================================== -->
+                                                               MODALS FOR KUMWELL DCC HERO & ACTIONS
+                                                               ========================================== -->
 
   <!-- 1. ISO 9001:2026 Certificate Modal -->
   <div class="modal fade" id="isoCertModal" tabindex="-1" aria-labelledby="isoCertModalLabel"
@@ -3608,12 +3896,17 @@
             <div class="d-flex align-items-center gap-2">
               <i class="ti tabler-dashboard fs-4" style="color: #052659;"></i>
               <span class="small text-muted">สามารถดูสถิติภาพรวม กราฟวิเคราะห์แนวโน้ม
-                และรายงานการตรวจประเมินฉบับเต็มได้ที่ Dashboard</span>
+                และรายงานการตรวจประเมินฉบับเต็มได้ที่หน้าระบบ KPI หรือ Dashboard</span>
             </div>
-            <a href="{{ url('/dashboard') }}" class="btn btn-sm text-white px-3"
-              style="background-color: #052659;">
-              <i class="ti tabler-external-link me-1"></i>ดู Dashboard สถิติเชิงลึก
-            </a>
+            <div class="d-flex align-items-center gap-2">
+              <a href="{{ route('front-kpi') }}" class="btn btn-sm btn-warning text-dark fw-bold px-3">
+                <i class="ti tabler-chart-arrows me-1"></i>ดูรายงาน KPI ฉบับเต็ม (Full Page)
+              </a>
+              <a href="{{ url('/dashboard') }}" class="btn btn-sm text-white px-3"
+                style="background-color: #052659;">
+                <i class="ti tabler-external-link me-1"></i>ดู Dashboard สถิติเชิงลึก
+              </a>
+            </div>
           </div>
 
         </div>
@@ -3655,8 +3948,8 @@
   </div>
 
   <!-- ========================================================
-                 MODALS FOR SECTION 3 (ANNOUNCEMENTS) & SECTION 4 (PROCEDURES)
-                 ======================================================== -->
+                                                               MODALS FOR SECTION 3 (ANNOUNCEMENTS) & SECTION 4 (PROCEDURES)
+                                                               ======================================================== -->
 
   <!-- Modal 1: ขั้นตอนการออกเอกสาร (CAR - Corrective Action Request) -->
   <div class="modal fade" id="procedureModalCAR" tabindex="-1" aria-labelledby="procedureModalCARLabel"
@@ -4509,8 +4802,9 @@
       const linkEl = document.getElementById('reg-preview-link');
       const openPdfBtn = document.getElementById('reg-preview-open-pdf');
 
+      const safeRev = (docData.rev && docData.rev !== '-') ? docData.rev : '00';
       if (codeEl) codeEl.textContent = docData.code;
-      if (revEl) revEl.textContent = 'Rev.' + docData.rev;
+      if (revEl) revEl.textContent = 'Rev.' + safeRev;
       if (typeEl) typeEl.textContent = docData.type;
       if (titleEl) {
         titleEl.textContent = docData.title;
@@ -4528,6 +4822,8 @@
 
       const detailUrl = '{{ url('/document-center/detail') }}/' + docData.id;
       if (linkEl) linkEl.href = detailUrl;
+      const viewMoreBtn = document.getElementById('reg-detail-view-more-btn');
+      if (viewMoreBtn) viewMoreBtn.href = detailUrl;
       if (openPdfBtn) {
         openPdfBtn.href = (docData.hasrealpdf === '1' && docData.fileurl) ? docData.fileurl : detailUrl;
       }
@@ -4557,7 +4853,7 @@
       if (detailDept) detailDept.textContent = docData.dept;
       if (detailType) detailType.textContent = 'เอกสารระบบคุณภาพ (' + docData.type + ')';
       if (detailCode) detailCode.textContent = docData.code;
-      if (detailRev) detailRev.textContent = 'Rev.' + docData.rev;
+      if (detailRev) detailRev.textContent = 'Rev.' + safeRev;
       if (detailHighlight) detailHighlight.textContent =
         'จัดการเอกสารตามแผนและจัดทำบัญชีเอกสารทะเบียนเอกสารที่ได้รับมอบหมาย เพื่อให้การควบคุมเอกสาร ' + docData.code +
         ' เป็นไปอย่างมีประสิทธิภาพ';
@@ -4575,8 +4871,58 @@
         detailFilename.textContent = docData.filename;
         detailFilename.title = docData.filename;
       }
+
+      // Sync Real Document Viewer (Live Preview)
+      let realFileUrl = docData.fileurl || '';
+      if (realFileUrl) {
+        if (realFileUrl.includes('trycloudflare.com') || realFileUrl.includes('localhost') || realFileUrl.includes(
+            '127.0.0.1')) {
+          try {
+            const parsed = new URL(realFileUrl, window.location.origin);
+            realFileUrl = parsed.pathname;
+          } catch (e) {}
+        }
+      } else if (docData.filename) {
+        realFileUrl = '{{ asset('assets/pdf') }}/' + docData.filename;
+      }
+      if (!realFileUrl) {
+        realFileUrl = '{{ asset('assets/pdf/QA-PR-002-Rev03.pdf') }}';
+      }
+
+      const pdfIframe = document.getElementById('reg-detail-pdf-iframe');
+      const imgContainer = document.getElementById('reg-detail-img-container');
+      const imgEl = document.getElementById('reg-detail-img');
+      const badgeFilename = document.getElementById('reg-detail-badge-filename');
+      const openTabBtn = document.getElementById('reg-detail-open-tab-btn');
+      const detailFilesize = document.getElementById('reg-detail-filesize');
+
+      if (badgeFilename) badgeFilename.textContent = docData.filename;
+      if (openTabBtn) openTabBtn.href = realFileUrl;
+      if (detailFilesize) {
+        const sizeBadge = element.querySelector('.badge.bg-label-danger');
+        if (sizeBadge) {
+          detailFilesize.textContent = sizeBadge.textContent.trim();
+        }
+      }
+
+      const isImg = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes((docData.fileext || '').toLowerCase());
+      if (isImg) {
+        if (pdfIframe) pdfIframe.classList.add('d-none');
+        if (imgContainer) {
+          imgContainer.classList.remove('d-none');
+          if (imgEl) imgEl.src = realFileUrl;
+        }
+      } else {
+        if (imgContainer) imgContainer.classList.add('d-none');
+        if (pdfIframe) {
+          pdfIframe.classList.remove('d-none');
+          pdfIframe.src = realFileUrl + '#toolbar=1&navpanes=0';
+        }
+      }
+
       if (detailDownloadBtn) {
-        detailDownloadBtn.href = (docData.hasrealpdf === '1' && docData.fileurl) ? docData.fileurl : detailUrl;
+        detailDownloadBtn.href = realFileUrl;
+        detailDownloadBtn.setAttribute('download', docData.filename);
       }
 
       // Sync Acknowledge button state based on selected document
@@ -4588,7 +4934,7 @@
           ackBtn.style.background = '#15803d';
         } else {
           ackBtn.innerHTML =
-          '<i class="ti tabler-circle-check fs-5"></i><span>{{ __('ยืนยันรับทราบประกาศ') }}</span>';
+            '<i class="ti tabler-circle-check fs-5"></i><span>{{ __('ยืนยันรับทราบประกาศ') }}</span>';
           ackBtn.style.background = '#1d3884';
         }
       }

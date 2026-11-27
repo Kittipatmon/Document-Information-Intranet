@@ -195,6 +195,7 @@
         @endif
       </div>
 
+      @if(!empty($targetDepts))
       <div class="departments-box">
         <div class="departments-title">
           📌 หน่วยงานเป้าหมายที่กำหนดให้รับทราบเอกสาร (SS-MS-04):
@@ -205,6 +206,28 @@
           @endforeach
         </div>
       </div>
+      @endif
+
+      @php
+        $targetUsers = $r['target_users'] ?? [];
+        if (is_string($targetUsers)) {
+          $targetUsers = json_decode($targetUsers, true) ?: [];
+        }
+      @endphp
+      @if(!empty($targetUsers))
+      <div class="departments-box" style="background: #f0fdf4; border-color: #bbf7d0;">
+        <div class="departments-title" style="color: #166534;">
+          👤 บุคคลเป้าหมายที่กำหนดให้รับทราบเอกสาร:
+        </div>
+        <div>
+          @foreach($targetUsers as $u)
+            <span class="dept-pill" style="background: #dcfce7; color: #166534; border-color: #bbf7d0;">
+              {{ $u['name'] ?? ($u['emp_code'] ?? 'User') }} <span style="font-size: 11px; opacity: 0.85;">({{ $u['dept_name'] ?? ($u['email'] ?? '') }})</span>
+            </span>
+          @endforeach
+        </div>
+      </div>
+      @endif
 
       <a href="{{ url('/registered-documents') }}" class="btn-action">
         ดูเอกสารฉบับสมบูรณ์ในระบบ Master List

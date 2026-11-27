@@ -3,26 +3,32 @@
 @section('title', 'Audit Trail & Retention Lifecycle - Document Information Intranet')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-  <div>
-    <h4 class="fw-bold mb-1">
-      <i class="ti tabler-history me-2 text-warning"></i>Audit Trail & Log Lifecycle
-    </h4>
-    <nav aria-label="breadcrumb">
-      <ol class="breadcrumb breadcrumb-style1 mb-0">
-        <li class="breadcrumb-item"><a href="{{ url('/') }}">หน้าหลัก</a></li>
-        <li class="breadcrumb-item"><a href="{{ url('/admin/users') }}">Administration</a></li>
-        <li class="breadcrumb-item active">Audit Trail & Log Archives</li>
-      </ol>
-    </nav>
-  </div>
-  <div class="d-flex gap-2">
-    <button class="btn btn-outline-secondary" onclick="window.print()">
-      <i class="ti tabler-printer me-1"></i>พิมพ์รายงาน
-    </button>
-    <a href="{{ route('admin-audit-log', ['tab' => 'archives']) }}" class="btn btn-outline-primary">
-      <i class="ti tabler-archive me-1"></i>คลังไฟล์ ZIP ({{ count($archives) }})
-    </a>
+<!-- Header Card matching Calibration Archive design -->
+<div class="header-card mb-4" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.1rem 1.4rem; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h4 class="mb-1 d-flex align-items-center gap-2 page-main-title" style="font-size: 1.15rem; font-weight: 700; color: #2f2b3d; letter-spacing: -0.2px;">
+        <span class="avatar avatar-sm bg-warning rounded p-1 text-white d-inline-flex align-items-center justify-content-center">
+          <i class="ti tabler-history fs-5"></i>
+        </span>
+        <span>บันทึกประวัติการเปลี่ยนแปลง (Audit Trail &amp; Log Lifecycle)</span>
+      </h4>
+      <div class="page-sub-title text-muted" style="font-size: 0.78rem; color: #82868b; margin-left: 2.35rem;">
+        ตรวจสอบย้อนหลังการแก้ไขข้อมูล (Diff Viewer) ประวัติคำสั่ง SQL และการบำรุงรักษาไฟล์คลังเอกสาร (ZIP Archive)
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="header-badge" style="background: #fffbeb; color: #b45309; border: 1px solid #fde68a; font-size: 0.8rem; font-weight: 500; padding: 0.45rem 1rem; border-radius: 20px; display: inline-flex; align-items: center; gap: 0.35rem;">
+        <i class="ti tabler-shield-lock fs-6"></i>
+        <span>เก็บบันทึกประวัติ 90 วัน</span>
+      </span>
+      <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+        <i class="ti tabler-printer me-1"></i>พิมพ์รายงาน
+      </button>
+      <a href="{{ route('admin-audit-log', ['tab' => 'archives']) }}" class="btn btn-outline-primary btn-sm">
+        <i class="ti tabler-archive me-1"></i>คลังไฟล์ ZIP ({{ count($archives) }})
+      </a>
+    </div>
   </div>
 </div>
 
@@ -193,7 +199,7 @@
               @foreach($logs as $log)
               <tr>
                 <td>
-                  <span class="fw-semibold text-body d-block">{{ date('d/m/Y', strtotime($log['created_at'])) }}</span>
+                  <span class="fw-semibold text-body d-block">{{ thai_date($log['created_at']) }}</span>
                   <small class="text-muted">{{ date('H:i:s', strtotime($log['created_at'])) }} น.</small>
                 </td>
                 <td>

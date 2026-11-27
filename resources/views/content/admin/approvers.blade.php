@@ -20,21 +20,25 @@
     transform: translateY(-2px);
     box-shadow: 0 0.35rem 1.25rem rgba(115, 103, 240, 0.12) !important;
   }
+  .approver-table {
+    width: 100% !important;
+  }
   .approver-table th {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.5px;
     background-color: #1e293b !important;
     color: #f8fafc !important;
     border: none !important;
-    padding: 0.85rem 0.85rem !important;
+    padding: 0.75rem 0.65rem !important;
     vertical-align: middle;
+    white-space: nowrap;
   }
   .approver-table td {
     vertical-align: middle;
-    font-size: 0.88rem;
-    padding: 0.85rem 0.85rem;
+    font-size: 0.82rem;
+    padding: 0.65rem 0.65rem;
     border-bottom: 1px solid #f1f5f9;
   }
   .approver-table tbody tr:hover {
@@ -78,11 +82,37 @@
 
   /* Select2 Searchable Dropdown Styling */
   .select2-container--bootstrap-5 .select2-selection {
-    min-height: 38px;
-    padding: 0.35rem 0.65rem;
+    min-height: 42px;
+    padding: 0.35rem 3rem 0.35rem 0.75rem !important;
     font-size: 0.875rem;
     border-radius: 6px;
     border-color: #dbdade;
+    display: flex;
+    align-items: center;
+  }
+  .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    line-height: 1.5;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    width: 100%;
+  }
+  .select2-container--bootstrap-5 .select2-selection--single .select2-selection__clear {
+    right: 2.2rem !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    font-size: 1.15rem !important;
+    color: #a1acb8 !important;
+  }
+  .select2-container--bootstrap-5 .select2-selection--single .select2-selection__clear:hover {
+    color: #ea5455 !important;
+  }
+  .select2-container--bootstrap-5 .select2-selection--single .select2-selection__arrow {
+    right: 0.75rem !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
   }
   .select2-container--bootstrap-5.select2-container--focus .select2-selection,
   .select2-container--bootstrap-5.select2-container--open .select2-selection {
@@ -122,31 +152,37 @@
 @endsection
 
 @section('content')
-<!-- Page Header -->
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-  <div>
-    <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
-      <span class="badge bg-label-warning p-2 rounded-2">
-        <i class="ti tabler-shield-check fs-3"></i>
+<!-- Header Card matching Calibration Archive design -->
+<div class="header-card mb-4" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.1rem 1.4rem; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h4 class="mb-1 d-flex align-items-center gap-2 page-main-title" style="font-size: 1.15rem; font-weight: 700; color: #2f2b3d; letter-spacing: -0.2px;">
+        <span class="avatar avatar-sm bg-warning rounded p-1 text-white d-inline-flex align-items-center justify-content-center">
+          <i class="ti tabler-shield-check fs-5"></i>
+        </span>
+        <span>กำหนดสิทธิ์ผู้อนุมัติ (Approver Management &amp; Approval Authority)</span>
+      </h4>
+      <div class="page-sub-title text-muted" style="font-size: 0.78rem; color: #82868b; margin-left: 2.35rem;">
+        บริหารจัดการสายการอนุมัติ DAR รายบุคคล แยกชัดเจนจากสิทธิ์ระบบ พร้อมระบุขอบเขตแผนกและประเภทเอกสาร
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="header-badge" style="background: #fffbeb; color: #d97706; border: 1px solid #fde68a; font-size: 0.8rem; font-weight: 500; padding: 0.45rem 1rem; border-radius: 20px; display: inline-flex; align-items: center; gap: 0.35rem;">
+        <i class="ti tabler-award fs-6"></i>
+        <span>สายการอนุมัติ 4 ขั้นตอน (Step 1-4)</span>
       </span>
-      <span>กำหนดสิทธิ์ผู้อนุมัติ (Approver Management &amp; Approval Authority)</span>
-    </h4>
-    <p class="text-muted mb-0 small ps-1">
-      บริหารจัดการสายการอนุมัติ DAR รายบุคคล แยกชัดเจนจากสิทธิ์ระบบ (Admin / Editor / Viewer) พร้อมระบุขอบเขตแผนกและประเภทเอกสาร
-    </p>
-  </div>
-  <div class="d-flex gap-2">
-    <button type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center shadow-xs" onclick="window.print()">
-      <i class="ti tabler-printer me-1"></i>พิมพ์รายงาน
-    </button>
-    <a href="{{ route('admin-users') }}" class="btn btn-outline-primary btn-sm d-flex align-items-center shadow-xs">
-      <i class="ti tabler-users me-1"></i>จัดการผู้ใช้ทั่วไป (Users)
-    </a>
-    <button type="button" class="btn btn-primary btn-sm d-flex align-items-center shadow-sm fw-medium"
-            style="background-color: #7367f0; border-color: #7367f0;"
-            onclick="openCreateApproverModal()">
-      <i class="ti tabler-user-plus me-1"></i>กำหนดผู้อนุมัติใหม่
-    </button>
+      <button type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center shadow-xs" onclick="window.print()">
+        <i class="ti tabler-printer me-1"></i>พิมพ์รายงาน
+      </button>
+      <a href="{{ route('admin-users') }}" class="btn btn-outline-primary btn-sm d-flex align-items-center shadow-xs">
+        <i class="ti tabler-users me-1"></i>จัดการผู้ใช้ทั่วไป (Users)
+      </a>
+      <button type="button" class="btn btn-primary btn-sm d-flex align-items-center shadow-sm fw-medium"
+              style="background-color: #7367f0; border-color: #7367f0;"
+              onclick="openCreateApproverModal()">
+        <i class="ti tabler-user-plus me-1"></i>กำหนดผู้อนุมัติใหม่
+      </button>
+    </div>
   </div>
 </div>
 
@@ -307,17 +343,17 @@
   </div>
 
   <div class="table-responsive">
-    <table class="table table-hover approver-table mb-0 align-middle">
+    <table class="table table-hover approver-table no-datatable mb-0 align-middle w-100">
       <thead>
         <tr>
-          <th class="all" style="min-width: 230px;">พนักงาน / ผู้มีสิทธิ์อนุมัติ</th>
-          <th class="text-center" style="width: 105px; min-width: 105px;">สิทธิ์ระบบ (SYSTEM)</th>
-          <th style="min-width: 180px;">ขั้นตอนการอนุมัติ (STEP)</th>
-          <th style="min-width: 140px;">ขอบเขตแผนก (DEPT SCOPE)</th>
-          <th style="min-width: 140px;">ขอบเขตประเภทเอกสาร</th>
-          <th class="text-center" style="width: 105px; min-width: 105px;">สิทธิ์ดำเนินการ</th>
-          <th class="text-center" style="width: 100px; min-width: 100px;">สถานะ</th>
-          <th class="text-center no-print all" style="width: 90px; min-width: 90px;">จัดการ</th>
+          <th style="width: 23%;">พนักงาน / ผู้มีสิทธิ์อนุมัติ</th>
+          <th class="text-center" style="width: 8%;">สิทธิ์ระบบ</th>
+          <th style="width: 20%;">ขั้นตอนการอนุมัติ (STEP)</th>
+          <th style="width: 13%;">ขอบเขตแผนก</th>
+          <th style="width: 14%;">ขอบเขตประเภทเอกสาร</th>
+          <th class="text-center" style="width: 7%;">สิทธิ์</th>
+          <th class="text-center" style="width: 8%;">สถานะ</th>
+          <th class="text-center no-print" style="width: 7%;">จัดการ</th>
         </tr>
       </thead>
       <tbody>
@@ -345,19 +381,19 @@
           @endphp
           <tr>
             <!-- Col 1: พนักงาน / ผู้มีสิทธิ์อนุมัติ -->
-            <td style="min-width: 230px;">
+            <td>
               <div class="d-flex align-items-center">
                 <div class="approver-avatar-wrap">
                   <img src="{{ $avatarUrl }}" alt="{{ $item->emp_name }}" onerror="this.src='{{ asset('assets/img/avatars/1.png') }}'" />
                 </div>
                 <div class="d-flex flex-column justify-content-center min-w-0" style="flex: 1 1 auto;">
-                  <div class="fw-bold text-dark text-truncate" style="font-size: 0.9rem; line-height: 1.35;">
+                  <div class="fw-bold text-dark text-truncate" style="font-size: 0.88rem; line-height: 1.35;" title="{{ $item->emp_name }}">
                     {{ $item->emp_name }}
                   </div>
                   <div class="small text-muted d-flex align-items-center gap-1.5 mt-0.5">
-                    <span class="badge bg-label-secondary font-monospace px-1.5 py-0" style="font-size: 0.72rem;">{{ $item->emp_code ?? '-' }}</span>
+                    <span class="badge bg-label-secondary font-monospace px-1.5 py-0" style="font-size: 0.7rem;">{{ $item->emp_code ?? '-' }}</span>
                     <span class="text-muted opacity-50">&bull;</span>
-                    <span class="text-truncate text-secondary" style="max-width: 150px;" title="{{ $item->position_title ?? 'Approver' }}">{{ $item->position_title ?? 'Approver' }}</span>
+                    <span class="text-truncate text-secondary" style="max-width: 140px;" title="{{ $item->position_title ?? 'Approver' }}">{{ $item->position_title ?? 'Approver' }}</span>
                   </div>
                 </div>
               </div>
@@ -365,7 +401,7 @@
 
             <!-- Col 2: สิทธิ์ระบบ (System Role) -->
             <td class="text-center">
-              <span class="badge bg-label-{{ $sysRoleColor }} px-2 py-1 fw-semibold" style="font-size: 0.76rem;" title="สิทธิ์การใช้งานระบบหลัก">
+              <span class="badge bg-label-{{ $sysRoleColor }} px-2 py-0.5 fw-semibold" style="font-size: 0.74rem;" title="สิทธิ์การใช้งานระบบหลัก">
                 {{ $sysRoleName }}
               </span>
             </td>
@@ -373,13 +409,13 @@
             <!-- Col 3: ขั้นตอนการอนุมัติ (Approval Step) -->
             <td>
               <div class="d-flex align-items-center gap-1.5">
-                <span class="badge {{ $stepCfg['badge_class'] }} badge-step d-inline-flex align-items-center gap-1">
+                <span class="badge {{ $stepCfg['badge_class'] }} badge-step d-inline-flex align-items-center gap-1 text-truncate" style="max-width: 100%;">
                   <i class="{{ $stepCfg['icon'] }} fs-6"></i>
-                  <span>{{ $stepCfg['name'] }}</span>
+                  <span class="text-truncate">{{ $stepCfg['name'] }}</span>
                 </span>
               </div>
               @if(!empty($item->notes))
-                <small class="text-muted d-block mt-0.5 text-truncate" style="font-size: 0.72rem; max-width: 220px;" title="{{ $item->notes }}">
+                <small class="text-muted d-block mt-0.5 text-truncate" style="font-size: 0.7rem; max-width: 200px;" title="{{ $item->notes }}">
                   {{ $item->notes }}
                 </small>
               @endif
@@ -391,16 +427,16 @@
                 $depts = (array)($item->department_scope ?? ['ALL']);
               @endphp
               @if(in_array('ALL', $depts))
-                <span class="badge bg-label-success px-2 py-0.5 fw-medium" style="font-size: 0.74rem;">
+                <span class="badge bg-label-success px-2 py-0.5 fw-medium" style="font-size: 0.72rem;">
                   <i class="ti tabler-world me-0.5"></i>ทุกแผนก (All)
                 </span>
               @else
-                <div class="d-flex flex-wrap gap-1" style="max-width: 200px;">
+                <div class="d-flex flex-wrap gap-1">
                   @foreach(array_slice($depts, 0, 3) as $dCode)
-                    <span class="badge bg-label-secondary font-monospace px-1.5 py-0.5" style="font-size: 0.7rem;">{{ $dCode }}</span>
+                    <span class="badge bg-label-secondary font-monospace px-1.5 py-0.5" style="font-size: 0.68rem;">{{ $dCode }}</span>
                   @endforeach
                   @if(count($depts) > 3)
-                    <span class="badge bg-label-dark px-1.5 py-0.5" style="font-size: 0.7rem;">+{{ count($depts) - 3 }}</span>
+                    <span class="badge bg-label-dark px-1.5 py-0.5" style="font-size: 0.68rem;">+{{ count($depts) - 3 }}</span>
                   @endif
                 </div>
               @endif
@@ -412,11 +448,11 @@
                 $docTypesList = (array)($item->document_type_scope ?? ['ALL']);
               @endphp
               @if(in_array('ALL', $docTypesList))
-                <span class="badge bg-label-primary px-2 py-0.5 fw-medium" style="font-size: 0.74rem;">
+                <span class="badge bg-label-primary px-2 py-0.5 fw-medium" style="font-size: 0.72rem;">
                   <i class="ti tabler-files me-0.5"></i>ทุกประเภทเอกสาร
                 </span>
               @else
-                <div class="d-flex flex-wrap gap-1" style="max-width: 180px;">
+                <div class="d-flex flex-wrap gap-1">
                   @foreach($docTypesList as $dt)
                     <span class="badge bg-label-info px-1.5 py-0.5" style="font-size: 0.68rem;">{{ $dt }}</span>
                   @endforeach
@@ -426,15 +462,15 @@
 
             <!-- Col 6: สิทธิ์ดำเนินการ (Permissions) -->
             <td class="text-center">
-              <div class="d-inline-flex align-items-center gap-1.5 small text-secondary">
+              <div class="d-inline-flex align-items-center gap-1 text-secondary">
                 <span class="{{ $item->can_approve ? 'text-success fw-bold' : 'text-muted opacity-25' }}" title="สิทธิ์การอนุมัติ (Approve)">
-                  <i class="ti tabler-circle-check fs-5"></i>
+                  <i class="ti tabler-circle-check fs-6"></i>
                 </span>
                 <span class="{{ $item->can_return ? 'text-warning fw-bold' : 'text-muted opacity-25' }}" title="สิทธิ์ส่งกลับแก้ไข (Return)">
-                  <i class="ti tabler-arrow-back-up fs-5"></i>
+                  <i class="ti tabler-arrow-back-up fs-6"></i>
                 </span>
                 <span class="{{ $item->can_reject ? 'text-danger fw-bold' : 'text-muted opacity-25' }}" title="สิทธิ์ปฏิเสธ/ไม่อนุมัติ (Reject)">
-                  <i class="ti tabler-circle-x fs-5"></i>
+                  <i class="ti tabler-circle-x fs-6"></i>
                 </span>
               </div>
             </td>
@@ -442,29 +478,29 @@
             <!-- Col 7: สถานะ (Status) -->
             <td class="text-center">
               @if($item->status === 'active')
-                <span class="badge bg-label-success rounded-pill px-2.5 py-1 fw-semibold cursor-pointer"
-                      onclick="toggleApproverStatus({{ $item->id }})" title="คลิกเพื่อระงับสิทธิ์ชั่วคราว">
-                  <i class="ti tabler-circle-check me-1"></i>เปิดใช้งาน
+                <span class="badge bg-label-success rounded-pill px-2 py-0.5 fw-semibold cursor-pointer"
+                      onclick="toggleApproverStatus({{ $item->id }})" title="คลิกเพื่อระงับสิทธิ์ชั่วคราว" style="font-size: 0.72rem;">
+                  <i class="ti tabler-circle-check me-0.5"></i>เปิดใช้งาน
                 </span>
               @else
-                <span class="badge bg-label-secondary rounded-pill px-2.5 py-1 fw-semibold cursor-pointer"
-                      onclick="toggleApproverStatus({{ $item->id }})" title="คลิกเพื่อเปิดใช้งานสิทธิ์">
-                  <i class="ti tabler-ban me-1"></i>ระงับชั่วคราว
+                <span class="badge bg-label-secondary rounded-pill px-2 py-0.5 fw-semibold cursor-pointer"
+                      onclick="toggleApproverStatus({{ $item->id }})" title="คลิกเพื่อเปิดใช้งานสิทธิ์" style="font-size: 0.72rem;">
+                  <i class="ti tabler-ban me-0.5"></i>ระงับชั่วคราว
                 </span>
               @endif
             </td>
 
             <!-- Col 8: Actions -->
             <td class="text-center no-print">
-              <div class="d-inline-flex align-items-center gap-1">
+              <div class="d-inline-flex align-items-center">
                 <button type="button" class="btn btn-sm btn-icon btn-text-secondary rounded-pill"
                         onclick="openEditApproverModal({{ json_encode($item) }})"
-                        title="แก้ไขสิทธิ์ผู้อนุมัติ">
+                        title="แก้ไขสิทธิ์ผู้อนุมัติ" style="width: 28px; height: 28px;">
                   <i class="ti tabler-edit fs-5 text-primary"></i>
                 </button>
                 <button type="button" class="btn btn-sm btn-icon btn-text-secondary rounded-pill"
                         onclick="confirmDeleteApprover({{ $item->id }}, '{{ $item->emp_name }}', '{{ $item->step_name }}')"
-                        title="ยกเลิกสิทธิ์ผู้อนุมัตินี้">
+                        title="ยกเลิกสิทธิ์ผู้อนุมัตินี้" style="width: 28px; height: 28px;">
                   <i class="ti tabler-trash fs-5 text-danger"></i>
                 </button>
               </div>
@@ -525,36 +561,107 @@
             </h6>
             
             <div class="row g-3">
-              <!-- เลือกพนักงาน (Searchable Select2) -->
-              <div class="col-md-6" id="empSelectContainer">
-                <label class="form-label fw-bold small text-dark d-flex align-items-center justify-content-between">
-                  <span>เลือกพนักงาน <span class="text-danger">*</span></span>
-                  <span class="text-muted fw-normal" style="font-size: 0.72rem;"><i class="ti tabler-search me-1"></i>พิมพ์เพื่อค้นหา</span>
+              <!-- เลือกพนักงาน (Searchable Select2) - เต็มแถวเพื่อแสดงข้อมูลครบถ้วน -->
+              <div class="col-12" id="empSelectContainer">
+                <label class="form-label fw-bold small text-dark d-flex align-items-center justify-content-between mb-1">
+                  <span class="d-flex align-items-center gap-1"><i class="ti tabler-user text-primary"></i>เลือกพนักงาน <span class="text-danger">*</span></span>
+                  <span class="text-muted fw-normal" style="font-size: 0.72rem;"><i class="ti tabler-search me-1"></i>พิมพ์รหัสพนักงาน หรือชื่อ-นามสกุล เพื่อค้นหา</span>
                 </label>
                 <select name="emp_id" id="modalEmpId" class="form-select select2-emp" style="width: 100%;">
                   <option value=""></option>
                   @foreach($employees as $emp)
                     @php
                       $empDept = $deptMap[$emp->dept_id] ?? '';
+                      $deptCode = $deptCodeMap[$emp->dept_id] ?? '';
+                      $uRole = $userRolesMap[$emp->id] ?? null;
+                      $sysRoleSlug = $uRole ? $uRole->role_code : ($emp->role ?? 'viewer');
+                      $sysRoleName = match($sysRoleSlug) {
+                        'admin' => 'Admin',
+                        'editor' => 'Editor',
+                        'viewer' => 'Viewer',
+                        'dcc' => 'DCC',
+                        'auditor' => 'Auditor',
+                        default => ucfirst($sysRoleSlug)
+                      };
+                      $sysRoleColor = match($sysRoleSlug) {
+                        'admin' => 'danger',
+                        'editor' => 'info',
+                        'viewer' => 'success',
+                        default => 'secondary'
+                      };
+                      
+                      // ดึงตำแหน่งจริงที่มีอยู่เดิม หรือตำแหน่งผู้จัดการแผนก
+                      $existingAuthorities = $existingApproversMap[$emp->id] ?? null;
+                      if ($existingAuthorities && $existingAuthorities->isNotEmpty()) {
+                        $empPosition = $existingAuthorities->first()->position_title;
+                        $existingStepNames = $existingAuthorities->pluck('step_name')->implode(', ');
+                      } elseif (isset($deptManagers[$emp->id])) {
+                        $empPosition = 'ผู้จัดการแผนก ' . $deptManagers[$emp->id];
+                        $existingStepNames = '';
+                      } elseif ($emp->role === 'admin') {
+                        $empPosition = 'เจ้าหน้าที่ดูแลระบบ (System Administrator)';
+                        $existingStepNames = '';
+                      } else {
+                        $empPosition = $empDept ? 'เจ้าหน้าที่ฝ่าย ' . $empDept : 'ผู้ปฏิบัติงาน';
+                        $existingStepNames = '';
+                      }
+                      $avatarUrl = $emp->profile_photo_url;
                     @endphp
-                    <option value="{{ $emp->id }}" data-code="{{ $emp->emp_code }}" data-name="{{ $emp->name }}">
-                      [{{ $emp->emp_code }}] {{ $emp->name }}{{ $empDept ? ' (แผนก ' . $empDept . ')' : '' }}
+                    <option value="{{ $emp->id }}"
+                            data-code="{{ $emp->emp_code }}"
+                            data-name="{{ $emp->name }}"
+                            data-email="{{ $emp->email }}"
+                            data-dept="{{ $empDept }}"
+                            data-dept-code="{{ $deptCode }}"
+                            data-role="{{ $sysRoleSlug }}"
+                            data-role-name="{{ $sysRoleName }}"
+                            data-role-color="{{ $sysRoleColor }}"
+                            data-avatar="{{ $avatarUrl }}"
+                            data-position="{{ $empPosition }}"
+                            data-existing-step="{{ $existingStepNames }}">
+                      [{{ $emp->emp_code }}] {{ $emp->name }}{{ $empDept ? ' — แผนก ' . $empDept : '' }}
                     </option>
                   @endforeach
                 </select>
-                <div class="form-text small" style="font-size: 0.72rem;">
-                  <i class="ti tabler-keyboard me-1 text-primary"></i>พิมพ์รหัสพนักงาน หรือชื่อ-นามสกุล เพื่อค้นหาได้ทันที
+
+                <!-- กล่องแสดงรายละเอียดพนักงานที่เลือกแบบครบถ้วน (Selected Employee Info Card) -->
+                <div id="selectedEmpCard" class="card border border-primary-subtle bg-light rounded-3 p-3 mt-2 d-none shadow-2xs">
+                  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-3">
+                      <div class="approver-avatar-wrap" style="width: 44px; height: 44px;">
+                        <img id="selectedEmpAvatar" src="{{ asset('assets/img/avatars/1.png') }}" alt="avatar" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover;" onerror="this.src='{{ asset('assets/img/avatars/1.png') }}'" />
+                      </div>
+                      <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                          <h6 class="mb-0 fw-bold text-dark fs-6" id="selectedEmpName">-</h6>
+                          <span class="badge bg-label-dark font-monospace" id="selectedEmpCode">-</span>
+                          <span class="badge bg-label-success" id="selectedEmpSysRole">Viewer</span>
+                          <span class="badge bg-label-warning d-none" id="selectedEmpExistingStep"></span>
+                        </div>
+                        <div class="small text-muted mt-1 d-flex align-items-center gap-3 flex-wrap" style="font-size: 0.78rem;">
+                          <span><i class="ti tabler-building text-primary me-1"></i>แผนก: <strong class="text-dark" id="selectedEmpDept">-</strong></span>
+                          <span><i class="ti tabler-mail text-info me-1"></i>อีเมล: <span class="text-secondary" id="selectedEmpEmail">-</span></span>
+                          <span><i class="ti tabler-id-badge text-warning me-1"></i>ตำแหน่งเดิม: <span class="text-dark fw-medium" id="selectedEmpPos">-</span></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div id="quickDeptScopeBtnWrap" class="d-none">
+                      <button type="button" class="btn btn-xs btn-outline-primary" id="btnQuickSelectDept" title="คลิกเพื่อเลือกขอบเขตแผนกให้ตรงกับแผนกของพนักงานคนนี้ทันที">
+                        <i class="ti tabler-check me-1"></i>เลือกแผนกนี้ในขอบเขตทันที
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
               <!-- แสดงพนักงานแบบ Read-only เมื่อแก้ไข -->
-              <div class="col-md-6 d-none" id="empStaticContainer">
-                <label class="form-label fw-bold small text-dark">พนักงานที่ได้รับสิทธิ์</label>
-                <div class="form-control form-control-sm bg-light fw-bold text-dark" id="modalEmpStaticName">-</div>
+              <div class="col-12 d-none" id="empStaticContainer">
+                <label class="form-label fw-bold small text-dark"><i class="ti tabler-user text-primary me-1"></i>พนักงานที่ได้รับสิทธิ์</label>
+                <div class="form-control form-control-sm bg-light fw-bold text-dark d-flex align-items-center gap-2 p-2" id="modalEmpStaticName">-</div>
               </div>
 
               <!-- ขั้นตอนการอนุมัติ (Approval Step) -->
-              <div class="col-md-6">
+              <div class="col-md-5">
                 <label class="form-label fw-bold small text-dark">ระดับขั้นตอนการอนุมัติ <span class="text-danger">*</span></label>
                 <select name="approval_step" id="modalApprovalStep" class="form-select form-select-sm" required>
                   <option value="step1_di">Step 1: เจ้าหน้าที่ DI / ผู้ทบทวน (DI Reviewer)</option>
@@ -566,18 +673,20 @@
               </div>
 
               <!-- ตำแหน่งในการอนุมัติ -->
-              <div class="col-md-6">
+              <div class="col-md-4">
                 <label class="form-label fw-bold small text-dark">ตำแหน่ง/บทบาทในการอนุมัติ</label>
                 <input type="text" name="position_title" id="modalPositionTitle" class="form-control form-control-sm" placeholder="เช่น ตัวแทนฝ่ายบริหาร (QMR), ผจก.ฝ่าย QA" />
+                <div class="form-text small text-muted" style="font-size: 0.72rem;"><i class="ti tabler-sparkles text-warning me-1"></i>ดึงจากข้อมูลตำแหน่งพนักงานอัตโนมัติ</div>
               </div>
 
               <!-- สถานะ -->
-              <div class="col-md-6">
+              <div class="col-md-3">
                 <label class="form-label fw-bold small text-dark">สถานะการใช้งาน</label>
                 <select name="status" id="modalStatus" class="form-select form-select-sm">
                   <option value="active">เปิดใช้งาน (Active)</option>
                   <option value="inactive">ระงับชั่วคราว (Inactive)</option>
                 </select>
+                <div class="form-text small" style="font-size: 0.72rem;">เปิด/ปิดสิทธิ์อนุมัติ</div>
               </div>
             </div>
           </div>
@@ -725,6 +834,54 @@
     $.fn.modal.Constructor.prototype._enforceFocus = function() {};
   }
 
+  // Formatting for Select2 Search Results (Dropdown List)
+  function formatEmpOption(state) {
+    if (!state.id) return state.text;
+    const opt = $(state.element);
+    const code = opt.data('code') || '';
+    const name = opt.data('name') || state.text;
+    const dept = opt.data('dept') || '';
+    const email = opt.data('email') || '';
+    const roleName = opt.data('role-name') || '';
+    const roleColor = opt.data('role-color') || 'secondary';
+    const avatar = opt.data('avatar') || '{{ asset("assets/img/avatars/1.png") }}';
+
+    return $(`
+      <div class="d-flex align-items-center justify-content-between py-1">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <img src="${avatar}" class="rounded-circle border flex-shrink-0" style="width: 32px; height: 32px; object-fit: cover;" onerror="this.src='{{ asset("assets/img/avatars/1.png") }}'">
+          <div class="min-w-0">
+            <div class="fw-bold text-dark text-truncate" style="font-size: 0.86rem;">
+              <span class="badge bg-label-dark font-monospace me-1 px-1 py-0">${code}</span> ${name}
+            </div>
+            <div class="small text-muted d-flex align-items-center gap-2 flex-wrap" style="font-size: 0.73rem;">
+              ${dept ? `<span><i class="ti tabler-building me-0.5"></i>${dept}</span>` : ''}
+              ${email ? `<span><i class="ti tabler-mail me-0.5"></i>${email}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        ${roleName ? `<span class="badge bg-label-${roleColor} text-uppercase flex-shrink-0 ms-2" style="font-size: 0.68rem;">${roleName}</span>` : ''}
+      </div>
+    `);
+  }
+
+  // Formatting for Selected Employee in Input Box
+  function formatEmpSelection(state) {
+    if (!state.id) return state.text;
+    const opt = $(state.element);
+    const code = opt.data('code') || '';
+    const name = opt.data('name') || state.text;
+    const dept = opt.data('dept') || '';
+
+    return $(`
+      <span class="d-inline-flex align-items-center gap-1.5 text-dark fw-semibold" style="font-size: 0.85rem;">
+        <span class="badge bg-label-primary font-monospace px-1.5 py-0">${code}</span>
+        <span class="text-truncate">${name}</span>
+        ${dept ? `<span class="badge bg-label-secondary fw-normal ms-1 px-1.5 py-0 text-truncate" style="font-size: 0.72rem; max-width: 250px;">${dept}</span>` : ''}
+      </span>
+    `);
+  }
+
   // กำหนดการทำงานของ Select2 ให้สามารถพิมพ์ค้นหาได้ทันที
   function initEmpSelect2() {
     if (typeof jQuery !== 'undefined' && jQuery.fn.select2) {
@@ -737,6 +894,9 @@
         placeholder: '-- ค้นหาและเลือกพนักงาน (พิมพ์รหัส หรือชื่อ) --',
         allowClear: true,
         width: '100%',
+        templateResult: formatEmpOption,
+        templateSelection: formatEmpSelection,
+        escapeMarkup: function(m) { return m; },
         language: {
           noResults: function() {
             return "ไม่พบข้อมูลพนักงานที่ค้นหา";
@@ -751,6 +911,108 @@
 
   $(document).ready(function() {
     initEmpSelect2();
+
+    // เมื่อเลือกพนักงาน ดึงข้อมูลมาแสดงให้ครบถ้วนทันที
+    $('#modalEmpId').on('change', function() {
+      const selectedOption = $(this).find(':selected');
+      const empId = $(this).val();
+
+      if (empId) {
+        const empCode = selectedOption.data('code') || '';
+        const empName = selectedOption.data('name') || '';
+        const empEmail = selectedOption.data('email') || '-';
+        const empDept = selectedOption.data('dept') || 'ทั่วไป';
+        const empDeptCode = selectedOption.data('dept-code') || '';
+        const empRole = selectedOption.data('role') || 'viewer';
+        const empRoleName = selectedOption.data('role-name') || 'Viewer';
+        const empRoleColor = selectedOption.data('role-color') || 'success';
+        const empAvatar = selectedOption.data('avatar') || '{{ asset("assets/img/avatars/1.png") }}';
+        const empPos = selectedOption.data('position') || '';
+        const existingStep = selectedOption.data('existing-step') || '';
+
+        // แสดง Card ข้อมูลพนักงานครบถ้วน
+        $('#selectedEmpName').text(empName);
+        $('#selectedEmpCode').text(empCode);
+        $('#selectedEmpEmail').text(empEmail);
+        $('#selectedEmpDept').text(empDept + (empDeptCode ? ` [${empDeptCode}]` : ''));
+        $('#selectedEmpPos').text(empPos || '-');
+        $('#selectedEmpAvatar').attr('src', empAvatar);
+        
+        $('#selectedEmpSysRole')
+          .removeClass('bg-label-danger bg-label-info bg-label-success bg-label-secondary bg-label-dark')
+          .addClass(`bg-label-${empRoleColor}`)
+          .text(empRoleName);
+
+        if (existingStep) {
+          $('#selectedEmpExistingStep').removeClass('d-none').text(`สิทธิ์เดิม: ${existingStep}`);
+        } else {
+          $('#selectedEmpExistingStep').addClass('d-none');
+        }
+
+        // ดึงตำแหน่งมาใส่ในช่องตำแหน่ง/บทบาทในการอนุมัติอัตโนมัติ
+        const posInput = document.getElementById('modalPositionTitle');
+        if (!posInput.value || posInput.dataset.autofilled === 'true') {
+          posInput.value = empPos || '';
+          posInput.dataset.autofilled = 'true';
+        }
+
+        // ปุ่มด่วนเลือกขอบเขตแผนกให้ตรงกับแผนกของพนักงาน
+        if (empDeptCode) {
+          $('#quickDeptScopeBtnWrap').removeClass('d-none');
+          $('#btnQuickSelectDept').text(`เลือกแผนก ${empDeptCode} ในขอบเขตทันที`).off('click').on('click', function() {
+            $('#scopeDeptCustom').prop('checked', true);
+            toggleDeptCustom(true);
+            $(`#chkDept_${empDeptCode}`).prop('checked', true);
+            if (typeof Swal !== 'undefined') {
+              Swal.fire({
+                icon: 'success',
+                title: 'กำหนดขอบเขตแผนกสำเร็จ',
+                text: `เลือกแผนก '${empDeptCode}' (${empDept}) ให้โดยอัตโนมัติเรียบร้อยแล้ว`,
+                timer: 1500,
+                showConfirmButton: false
+              });
+            }
+          });
+        } else {
+          $('#quickDeptScopeBtnWrap').addClass('d-none');
+        }
+
+        $('#selectedEmpCard').removeClass('d-none');
+      } else {
+        $('#selectedEmpCard').addClass('d-none');
+        const posInput = document.getElementById('modalPositionTitle');
+        if (posInput && posInput.dataset.autofilled === 'true') {
+          posInput.value = '';
+          posInput.dataset.autofilled = 'false';
+        }
+      }
+    });
+
+    // เมื่อผู้ใช้พิมพ์แก้ไขตำแหน่งเอง ให้ปลดธง autofilled
+    $('#modalPositionTitle').on('input', function() {
+      this.dataset.autofilled = 'false';
+    });
+
+    // เมื่อเปลี่ยนระดับขั้นตอนการอนุมัติ แนะนำตำแหน่งเริ่มต้นหากยังว่างอยู่
+    $('#modalApprovalStep').on('change', function() {
+      const posInput = document.getElementById('modalPositionTitle');
+      if (!posInput.value || posInput.dataset.autofilled === 'true') {
+        const stepVal = $(this).val();
+        const selectedEmp = $('#modalEmpId').find(':selected');
+        const empDept = selectedEmp.data('dept') || '';
+        const empPos = selectedEmp.data('position') || '';
+
+        let suggestedPos = empPos;
+        if (!suggestedPos) {
+          if (stepVal === 'step1_di') suggestedPos = 'เจ้าหน้าที่ DI / ผู้ทบทวน';
+          else if (stepVal === 'step2_qmr') suggestedPos = empDept ? `ผู้จัดการแผนก ${empDept}` : 'ผู้จัดการแผนก / QMR';
+          else if (stepVal === 'step3_ceo') suggestedPos = 'ผู้บริหารสูงสุด / CEO';
+          else if (stepVal === 'dcc') suggestedPos = 'เจ้าหน้าที่ควบคุมเอกสาร (DCC)';
+        }
+        posInput.value = suggestedPos;
+        posInput.dataset.autofilled = 'true';
+      }
+    });
 
     // เมื่อเปิด Modal ให้เปิดช่องค้นหาของ Select2 อัตโนมัติ เพื่อพิมพ์ค้นหาได้ทันที
     $('#modalApprover').on('shown.bs.modal', function () {
@@ -822,6 +1084,9 @@
     document.getElementById('modalApproverLabel').innerText = 'กำหนดผู้อนุมัติใหม่ (Add New Approver)';
     document.getElementById('empSelectContainer').classList.remove('d-none');
     document.getElementById('empStaticContainer').classList.add('d-none');
+    document.getElementById('selectedEmpCard').classList.add('d-none');
+    document.getElementById('modalPositionTitle').value = '';
+    document.getElementById('modalPositionTitle').dataset.autofilled = 'true';
 
     if (typeof jQuery !== 'undefined' && jQuery.fn.select2) {
       $('#modalEmpId').val('').trigger('change');
@@ -853,7 +1118,14 @@
     document.getElementById('modalApproverLabel').innerText = `แก้ไขสิทธิ์ผู้อนุมัติ: ${item.emp_name} (${item.emp_code || '-'})`;
     document.getElementById('empSelectContainer').classList.add('d-none');
     document.getElementById('empStaticContainer').classList.remove('d-none');
-    document.getElementById('modalEmpStaticName').innerText = `${item.emp_name} [${item.emp_code || '-'}]`;
+    document.getElementById('selectedEmpCard').classList.add('d-none');
+    document.getElementById('modalPositionTitle').dataset.autofilled = 'false';
+    document.getElementById('modalEmpStaticName').innerHTML = `
+      <i class="ti tabler-user-check text-success fs-5"></i>
+      <span>${item.emp_name}</span>
+      <span class="badge bg-label-dark font-monospace">${item.emp_code || '-'}</span>
+      ${item.position_title ? `<span class="badge bg-label-primary ms-1">${item.position_title}</span>` : ''}
+    `;
 
     if (typeof jQuery !== 'undefined' && jQuery.fn.select2) {
       $('#modalEmpId').val(item.emp_id).trigger('change');

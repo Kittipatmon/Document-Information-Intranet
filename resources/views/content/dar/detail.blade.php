@@ -40,6 +40,89 @@
 @section('page-style')
 <style>
   /* DAR Detail Page Styling */
+  .dar-detail-hero-header {
+    background-color: #0f172a;
+    background-image: 
+      linear-gradient(135deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+      linear-gradient(225deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+      linear-gradient(45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+      linear-gradient(315deg, rgba(255, 255, 255, 0.03) 25%, #0b1120 25%);
+    background-position: 40px 0, 40px 0, 0 0, 0 0;
+    position: relative;
+    padding: 2.75rem 0 2.25rem;
+    color: #ffffff;
+    border-bottom: 3px solid #ff9f43;
+  }
+
+  .dar-detail-hero-header::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(circle at 85% 20%, rgba(255, 159, 67, 0.15) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .dar-hero-top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .dar-hero-top-actions .btn {
+    white-space: nowrap !important;
+    font-size: 0.82rem;
+    padding: 0.5rem 0.95rem;
+    border-radius: 6px;
+    font-weight: 500;
+  }
+
+  /* ปุ่มคลังเอกสาร Master List (สีขาว) */
+  .dar-btn-masterlist {
+    background: #ffffff !important;
+    color: #1e293b !important;
+    border: 1px solid #ffffff !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+
+  /* ปุ่มขอบเส้นบางบนพื้นดำ (Outline Glass Dark Buttons) */
+  .dar-btn-action-glass {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    color: #cbd5e1 !important;
+    transition: all 0.2s ease;
+  }
+  .dar-btn-action-glass:hover {
+    background: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+  }
+
+  .dar-btn-action-orange {
+    color: #ff9f43 !important;
+  }
+  .dar-btn-action-cyan {
+    color: #06b6d4 !important;
+  }
+
+  .badge-request-emerald {
+    background-color: #10b981 !important;
+    color: #ffffff !important;
+    font-weight: 600;
+  }
+
+  .dar-hero-counter-box {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    min-width: 230px;
+  }
+
+  .dar-page-wrapper {
+    max-width: 1540px;
+    margin: 0 auto;
+    padding: 2rem 1rem 3.5rem;
+  }
+
   .dar-detail-header-card {
     background: #0f172a;
     background-image: 
@@ -230,6 +313,56 @@
     100% { box-shadow: 0 0 0 0 rgba(255, 159, 67, 0); }
   }
 
+  /* ==========================================================================
+     MULTI-DEVICE RESPONSIVE ENHANCEMENTS (Mobile, iPad, Notebook, Desktop PC)
+     ========================================================================== */
+  @media (max-width: 767.98px) {
+    .dar-detail-hero-header {
+      padding: 1.25rem 0 1.5rem !important;
+    }
+    .dar-detail-hero-header h2 {
+      font-size: 1.25rem !important;
+      line-height: 1.35 !important;
+    }
+    .dar-hero-top-actions {
+      width: 100% !important;
+      overflow-x: auto !important;
+      flex-wrap: nowrap !important;
+      padding-bottom: 4px !important;
+    }
+    .dar-hero-counter-box {
+      width: 100% !important;
+      min-width: auto !important;
+      margin-top: 0.75rem !important;
+      flex-direction: row !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      padding: 0.65rem 1rem !important;
+    }
+    .workflow-stepper {
+      gap: 6px !important;
+      padding-bottom: 0.75rem !important;
+    }
+    .step-node {
+      min-width: 140px !important;
+    }
+    .section-card .card-body {
+      padding: 1rem 0.85rem !important;
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 991.98px) {
+    .dar-detail-hero-header {
+      padding: 1.5rem 0 1.75rem !important;
+    }
+    .dar-detail-hero-header h2 {
+      font-size: 1.35rem !important;
+    }
+    .step-node {
+      min-width: 150px !important;
+    }
+  }
+
   @media print {
     body * {
       visibility: hidden;
@@ -252,9 +385,113 @@
 
 @section('content')
 
-<div class="container-xxl flex-grow-1 container-p-y" id="printableDarArea">
+@if($isFromFront)
+<!-- 1. Header Banner แบบ Full-Width Hero (รูปที่ 2: ดำขอบส้ม คมชัด สไตล์ Intranet Portal) -->
+<header class="dar-detail-hero-header no-print">
+  <div class="container position-relative">
+    
+    <!-- Breadcrumb & Top Links -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0 py-1 px-0" style="background: transparent;">
+          <li class="breadcrumb-item">
+            <a href="{{ url('/') }}" class="text-white-50 text-decoration-none">
+              <i class="ti tabler-home me-1"></i>{{ __('หน้าหลัก') }}
+            </a>
+          </li>
+          <li class="breadcrumb-item">
+            <a href="{{ route('front-registered-documents') }}" class="text-white-50 text-decoration-none">
+              {{ __('ข้อมูลเอกสารขึ้นทะเบียนทั้งหมด (Master List)') }}
+            </a>
+          </li>
+          <li class="breadcrumb-item active text-warning fw-semibold" aria-current="page">
+            {{ $request['doc_code'] ?? $request['dar_no'] ?? 'DAR Detail' }}
+          </li>
+        </ol>
+      </nav>
+      
+      <div class="dar-hero-top-actions">
+        <a href="{{ route('front-registered-documents') }}" class="btn btn-sm dar-btn-masterlist d-inline-flex align-items-center">
+          <i class="ti tabler-list me-1 text-primary"></i>{{ __('คลังเอกสาร Master List') }}
+        </a>
+        <button type="button" class="btn btn-sm dar-btn-action-glass dar-btn-action-orange d-inline-flex align-items-center" onclick="window.print()">
+          <i class="ti tabler-printer me-1"></i>{{ __('พิมพ์แบบฟอร์ม DAR') }}
+        </button>
+        @php $topDownloadUrl = $request['resolved_file_url'] ?? $request['file_url'] ?? ''; @endphp
+        @if(!empty($topDownloadUrl))
+          <a href="{{ $topDownloadUrl }}" download="{{ $request['file_name'] ?? 'document.pdf' }}" class="btn btn-sm dar-btn-action-glass dar-btn-action-cyan d-inline-flex align-items-center">
+            <i class="ti tabler-download me-1"></i>{{ __('ดาวน์โหลดไฟล์แนบ') }}
+          </a>
+        @endif
+        <a href="{{ route('front-registered-documents') }}" class="btn btn-sm dar-btn-action-glass d-inline-flex align-items-center">
+          <i class="ti tabler-arrow-left me-1"></i>{{ __('กลับหน้าหลัก') }}
+        </a>
+      </div>
+    </div>
 
-  <!-- Breadcrumb (อยู่นอกกรอบ) -->
+    <!-- Title, Badges and Right Action Block -->
+    <div class="row align-items-center">
+      <div class="col-lg-9">
+        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap" style="row-gap: 0.5rem; column-gap: 0.5rem;">
+          <span class="badge bg-warning text-dark px-2_5 py-1 fw-bold fs-7 font-monospace">
+            <i class="ti tabler-hash me-0.5"></i>{{ $request['dar_no'] ?? 'DAR-NO' }}
+          </span>
+          <span class="badge bg-primary px-2_5 py-1 fw-bold fs-7 font-monospace">
+            {{ $request['doc_code'] ?? 'DOC-CODE' }} Rev.{{ (!empty($request['rev_no']) && $request['rev_no'] !== '-') ? $request['rev_no'] : '00' }}
+          </span>
+          @if($isNew)
+            <span class="badge badge-request-emerald px-2.5 py-1"><i class="ti tabler-file-plus me-1"></i>ขึ้นทะเบียนใหม่</span>
+          @elseif($isRevise)
+            <span class="badge bg-warning text-dark px-2.5 py-1"><i class="ti tabler-file-pencil me-1"></i>ขอปรับปรุงเอกสาร</span>
+          @else
+            <span class="badge bg-danger px-2.5 py-1"><i class="ti tabler-file-x me-1"></i>ขอยกเลิกเอกสาร</span>
+          @endif
+          <span class="badge bg-info px-2.5 py-1">
+            <i class="ti tabler-building me-1"></i>แผนก: {{ $request['department'] ?? 'ALL' }}
+          </span>
+        </div>
+        
+        <h2 class="fw-bold text-white mb-2" style="letter-spacing: -0.5px;">
+          {{ $request['doc_name'] ?? 'ชื่อเอกสารขึ้นทะเบียน' }}
+        </h2>
+        <p class="text-white-50 mb-0 fs-6 lh-base" style="max-width: 820px;">
+          <i class="ti tabler-user me-1 text-white-50"></i>ผู้ยื่นคำขอ: <strong class="text-white">{{ $request['requester_name'] ?? '-' }}</strong> (รหัสพนักงาน: {{ $request['requester_emp_code'] ?? '-' }}) &bull; ยื่นเมื่อ: {{ $request['created_at'] ?? '-' }}
+        </p>
+      </div>
+
+      <div class="col-lg-3 text-lg-end mt-3 mt-lg-0">
+        <div class="d-inline-flex flex-column align-items-lg-end gap-2">
+          <div class="dar-hero-counter-box d-inline-flex flex-column align-items-lg-end p-3 rounded-3">
+            <div>
+              <span class="text-white-50 small mb-1 d-block">{{ __('สถานะคำขอ (DAR Status)') }}</span>
+              @if($isFinish)
+                <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 px-2.5 py-1 fw-bold font-monospace" style="background-color: #d1fae5 !important; color: #065f46 !important; font-size: 0.82rem;">
+                  <i class="ti tabler-circle-check me-1"></i>Finish: ขึ้นทะเบียนเสร็จสิ้น
+                </span>
+              @else
+                <span class="badge bg-label-{{ $request['status_badge'] ?? 'primary' }} px-2 py-0.5 fw-semibold font-monospace">
+                  {{ $request['current_step'] ?? $request['status'] ?? 'Step 1' }}
+                </span>
+              @endif
+            </div>
+            <div class="h4 fw-bold text-warning mb-0 mt-1 font-monospace">{{ $request['dar_no'] ?? '26/0001' }}</div>
+          </div>
+          <!-- View Document CTA Button -->
+          <button type="button" class="btn btn-warning text-dark fw-bold btn-sm d-inline-flex align-items-center shadow-sm px-3 py-2 w-100 justify-content-center" data-bs-toggle="modal" data-bs-target="#modalDocViewer">
+            <i class="ti tabler-file-search me-1.5 fs-5"></i>กดดูเอกสาร (View Document)
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</header>
+@endif
+
+<div class="{{ $isFromFront ? 'container py-4' : 'container-xxl flex-grow-1 container-p-y' }}" id="printableDarArea">
+
+  @if(!$isFromFront)
+  <!-- Breadcrumb สำหรับหลังบ้าน -->
   <nav aria-label="breadcrumb" class="mb-3 no-print">
     <ol class="breadcrumb mb-0 py-1 px-0" style="background: transparent; font-size: 0.9rem;">
       <li class="breadcrumb-item">
@@ -262,26 +499,18 @@
           <i class="ti tabler-home me-1"></i>หน้าหลัก
         </a>
       </li>
-      @if($isFromFront)
-        <li class="breadcrumb-item">
-          <a href="{{ route('front-registered-documents') }}" class="text-primary text-decoration-none d-inline-flex align-items-center fw-medium">
-            ข้อมูลเอกสารขึ้นทะเบียนทั้งหมด (Master List)
-          </a>
-        </li>
-      @else
-        <li class="breadcrumb-item">
-          <a href="{{ route('dar-pending') }}" class="text-primary text-decoration-none d-inline-flex align-items-center fw-medium">
-            ระบบจัดการคำขอ DAR
-          </a>
-        </li>
-      @endif
+      <li class="breadcrumb-item">
+        <a href="{{ route('dar-pending') }}" class="text-primary text-decoration-none d-inline-flex align-items-center fw-medium">
+          ระบบจัดการคำขอ DAR
+        </a>
+      </li>
       <li class="breadcrumb-item active text-dark fw-bold font-monospace" aria-current="page">
         {{ $request['doc_code'] ?? $request['dar_no'] ?? 'DAR Detail' }}
       </li>
     </ol>
   </nav>
 
-  <!-- 1. Header Banner & Quick Actions -->
+  <!-- 1. Header Banner & Quick Actions (Admin Version) -->
   <div class="dar-detail-header-card mb-4 no-print shadow-sm">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
       
@@ -292,7 +521,7 @@
             {{ $request['dar_no'] ?? 'DAR-NO' }}
           </span>
           <span class="badge bg-primary px-3 py-1 fw-bold fs-7">
-            {{ $request['doc_code'] ?? 'DOC-CODE' }} Rev.{{ $request['rev_no'] ?? '00' }}
+            {{ $request['doc_code'] ?? 'DOC-CODE' }} Rev.{{ (!empty($request['rev_no']) && $request['rev_no'] !== '-') ? $request['rev_no'] : '00' }}
           </span>
           @if($isNew)
             <span class="badge bg-success px-2.5 py-1"><i class="ti tabler-file-plus me-1"></i>ขึ้นทะเบียนใหม่</span>
@@ -316,16 +545,17 @@
 
       <!-- Right: Main Action Buttons -->
       <div class="d-flex align-items-center gap-2 flex-wrap">
-        <a href="{{ $isFromFront ? route('front-registered-documents') : (url()->previous() && url()->previous() !== url()->current() ? url()->previous() : route('front-registered-documents')) }}" class="btn btn-outline-light btn-sm d-inline-flex align-items-center">
+        <a href="{{ url()->previous() && url()->previous() !== url()->current() ? url()->previous() : route('dar-pending') }}" class="btn btn-outline-light btn-sm d-inline-flex align-items-center">
           <i class="ti tabler-arrow-left me-1"></i>กลับหน้ารายการ
         </a>
         <button type="button" class="btn btn-outline-warning btn-sm text-warning d-inline-flex align-items-center" onclick="window.print()">
           <i class="ti tabler-printer me-1"></i>พิมพ์แบบฟอร์ม DAR
         </button>
-        @if($hasFiles)
-          <button type="button" class="btn btn-outline-info btn-sm d-inline-flex align-items-center" onclick="alert('ดาวน์โหลดไฟล์เอกสารแนบต้นฉบับ: {{ $request['file_name'] }} ({{ $request['file_size'] ?? 'PDF' }})')">
+        @php $topDownloadUrl = $request['resolved_file_url'] ?? $request['file_url'] ?? ''; @endphp
+        @if(!empty($topDownloadUrl))
+          <a href="{{ $topDownloadUrl }}" download="{{ $request['file_name'] ?? 'document.pdf' }}" class="btn btn-outline-info btn-sm d-inline-flex align-items-center">
             <i class="ti tabler-download me-1"></i>ดาวน์โหลดไฟล์แนบ
-          </button>
+          </a>
         @endif
         <!-- Highlight Button: กดดูเอกสาร -->
         <button type="button" class="btn btn-warning text-dark fw-bold btn-sm d-inline-flex align-items-center shadow-sm" data-bs-toggle="modal" data-bs-target="#modalDocViewer">
@@ -335,6 +565,7 @@
 
     </div>
   </div>
+  @endif
 
   <!-- 2. Workflow Timeline Stepper Card (สายอนุมัติ 6 ขั้นตอน พร้อมระบุผู้กดอนุมัติชัดเจน) -->
   <div class="card mb-4 border-0 shadow-sm">
@@ -716,7 +947,7 @@
               <div class="dar-preview-box">
                 <div class="dar-field-label">วันที่ต้องการให้มีผลบังคับใช้</div>
                 <div class="dar-field-value text-dark">
-                  <i class="ti tabler-calendar text-info me-1"></i>{{ $request['target_effective_date'] ?? '-' }}
+                  <i class="ti tabler-calendar text-info me-1"></i>{{ thai_date($request['target_effective_date'] ?? null) ?: ($request['target_effective_date'] ?? '-') }}
                 </div>
               </div>
             </div>
@@ -829,7 +1060,7 @@
                     <td style="width: 25%; font-size: 0.72rem; padding: 0.4rem 0.6rem;">
                       <div><strong>Doc Code:</strong> <span class="text-primary font-monospace">{{ $request['doc_code'] ?? '-' }}</span></div>
                       <div><strong>Revision:</strong> {{ $request['rev_no'] ?? '00' }}</div>
-                      <div><strong>Effective:</strong> {{ $request['target_effective_date'] ?? date('d/m/Y') }}</div>
+                      <div><strong>Effective:</strong> {{ thai_date($request['target_effective_date'] ?? null) ?: thai_date() }}</div>
                       <div><strong>Page:</strong> 1 of 3</div>
                     </td>
                   </tr>
@@ -993,14 +1224,33 @@
             </div>
 
             <!-- Target Departments List -->
-            <label class="dar-field-label">หน่วยงานที่ต้องรับทราบ (Target Departments):</label>
-            <div class="d-flex flex-wrap gap-1 mb-3">
-              @foreach($targetDepts as $dept)
-                <span class="badge bg-primary font-monospace px-2.5 py-1 fs-7">
-                  <i class="ti tabler-building me-1"></i>{{ $dept }}
-                </span>
-              @endforeach
-            </div>
+            @if(!empty($targetDepts))
+              <label class="dar-field-label">หน่วยงานที่ต้องรับทราบ (Target Departments):</label>
+              <div class="d-flex flex-wrap gap-1 mb-3">
+                @foreach($targetDepts as $dept)
+                  <span class="badge bg-primary font-monospace px-2.5 py-1 fs-7">
+                    <i class="ti tabler-building me-1"></i>{{ $dept }}
+                  </span>
+                @endforeach
+              </div>
+            @endif
+
+            @php
+              $targetUsers = $request['target_users'] ?? [];
+              if (is_string($targetUsers)) {
+                $targetUsers = json_decode($targetUsers, true) ?: [];
+              }
+            @endphp
+            @if(!empty($targetUsers))
+              <label class="dar-field-label">บุคคลที่ระบุรับทราบ (Target Individuals):</label>
+              <div class="d-flex flex-wrap gap-1 mb-3">
+                @foreach($targetUsers as $u)
+                  <span class="badge bg-label-info px-2 py-1 fs-7">
+                    <i class="ti tabler-user me-1"></i>{{ $u['name'] ?? ($u['emp_code'] ?? 'User') }} <span class="opacity-75">({{ $u['dept_name'] ?? ($u['email'] ?? '') }})</span>
+                  </span>
+                @endforeach
+              </div>
+            @endif
 
             <!-- รายชื่อผู้รับทราบรายบุคคล (ระบุว่าใคร แผนกไหนกดรับทราบแล้วบ้าง) -->
             @if(!empty($distRecs))
@@ -1253,7 +1503,7 @@
           <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 py-1.5" onclick="window.print()" title="พิมพ์เอกสาร">
             <i class="ti tabler-printer me-1"></i>พิมพ์
           </button>
-          <button type="button" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3.5 py-1.5 shadow-xs" onclick="alert('ดาวน์โหลดไฟล์เอกสารต้นฉบับ: {{ $request['file_name'] }}')">
+          <button type="button" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3.5 py-1.5 shadow-xs" onclick="alert('ดาวน์โหลดไฟล์เอกสารต้นฉบับ: {{ $request['file_name'] ?? 'document.pdf' }}')">
             <i class="ti tabler-download me-1"></i>ดาวน์โหลด PDF
           </button>
           <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -1286,7 +1536,7 @@
               <td style="width: 25%; font-size: 0.72rem; padding: 0.4rem 0.6rem;">
                 <div><strong>Doc Code:</strong> <span class="text-primary font-monospace">{{ $request['doc_code'] ?? '-' }}</span></div>
                 <div><strong>Revision:</strong> {{ $request['rev_no'] ?? '00' }}</div>
-                <div><strong>Effective Date:</strong> {{ $request['target_effective_date'] ?? date('d/m/Y') }}</div>
+                <div><strong>Effective Date:</strong> {{ thai_date($request['target_effective_date'] ?? null) ?: thai_date() }}</div>
                 <div><strong>Page:</strong> 1 of 3</div>
               </td>
             </tr>

@@ -166,17 +166,94 @@ class DarService
      */
     public function getAllRecords(): array
     {
+        // Load JSON records for supplementary fields (like file_url, uploaded file paths, etc.)
+        $jsonMap = [];
+        if (file_exists($this->filePath)) {
+            $jsonRaw = json_decode(file_get_contents($this->filePath), true);
+            if (is_array($jsonRaw)) {
+                foreach ($jsonRaw as $jr) {
+                    if (!empty($jr['dar_no'])) {
+                        $jsonMap[$jr['dar_no']] = $jr;
+                        $jsonMap[str_replace('/', '-', $jr['dar_no'])] = $jr;
+                    }
+                    if (!empty($jr['id'])) {
+                        $jsonMap[(string)$jr['id']] = $jr;
+                    }
+                    if (!empty($jr['doc_code'])) {
+                        $jsonMap[$jr['doc_code']] = $jr;
+                    }
+                }
+            }
+        }
+
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('dar_requests')) {
                 $dbRecords = \Illuminate\Support\Facades\DB::table('dar_requests')->orderBy('id', 'desc')->get();
-                return $dbRecords->map(function ($r) {
+                return $dbRecords->map(function ($r) use ($jsonMap) {
                     $arr = (array)$r;
+                    $key = $arr['dar_no'] ?? ($arr['id'] ?? '');
+                    $jMatch = $jsonMap[$key] ?? ($jsonMap[(string)($arr['id'] ?? '')] ?? ($jsonMap[$arr['doc_code'] ?? ''] ?? null));
+
+                    if ($jMatch) {
+                        if (empty($arr['file_url']) && !empty($jMatch['file_url'])) {
+                            $fUrl = $jMatch['file_url'];
+                            // Normalize stored URLs with hardcoded localhost/127.0.0.1 to current asset base URL
+                            if (preg_match('#/(uploads/dar_files/[^/\s]+)$#', $fUrl, $mUrl)) {
+                                $arr['file_url'] = asset($mUrl[1]);
+                            } else {
+                                $arr['file_url'] = $fUrl;
+                            }
+                        }
+                        if (empty($arr['plant']) && !empty($jMatch['plant'])) {
+                            $arr['plant'] = $jMatch['plant'];
+                        }
+                        if (empty($arr['target_effective_date']) && !empty($jMatch['target_effective_date'])) {
+                            $arr['target_effective_date'] = $jMatch['target_effective_date'];
+                        }
+                        if (empty($arr['file_name']) && !empty($jMatch['file_name'])) {
+                            $arr['file_name'] = $jMatch['file_name'];
+                        }
+                        if (empty($arr['file_size']) && !empty($jMatch['file_size'])) {
+                            $arr['file_size'] = $jMatch['file_size'];
+                        }
+                    }
+
+                    // Normalize stored URLs with hardcoded domains/tunnels to current asset base URL
+                    if (!empty($arr['file_url'])) {
+                        if (preg_match('#/(uploads/dar_files/[^/\s]+)$#', $arr['file_url'], $mUrl)) {
+                            $arr['file_url'] = asset($mUrl[1]);
+                        }
+                    }
+
+                    if (empty($arr['file_url']) && !empty($arr['file_name'])) {
+                        $cleanBase = preg_replace('/[^a-zA-Z0-9]/', '', pathinfo($arr['file_name'], PATHINFO_FILENAME));
+                        $uploadedFiles = glob(public_path('uploads/dar_files/*.*')) ?: [];
+                        foreach ($uploadedFiles as $uFile) {
+                            $uBase = preg_replace('/[^a-zA-Z0-9]/', '', pathinfo($uFile, PATHINFO_FILENAME));
+                            if ($cleanBase && (str_contains($uBase, $cleanBase) || (strlen($cleanBase) > 3 && str_contains($cleanBase, $uBase)))) {
+                                $arr['file_url'] = asset('uploads/dar_files/' . basename($uFile));
+                                break;
+                            }
+                        }
+                    }
+
                     if (!empty($arr['target_departments']) && is_string($arr['target_departments'])) {
                         $arr['target_departments'] = json_decode($arr['target_departments'], true) ?: [];
                     }
                     if (!empty($arr['workflow_history']) && is_string($arr['workflow_history'])) {
                         $arr['workflow_history'] = json_decode($arr['workflow_history'], true) ?: [];
                     }
+
+                    // จัดรูปแบบวันที่สร้างและวันที่ต้องการให้มีผลให้เป็นรูปแบบไทย (Asia/Bangkok)
+                    $rawCreated = $arr['created_at'] ?? ($arr['date_raw'] ?? '');
+                    $arr['created_at_display'] = \App\Helpers\Helpers::thaiDateTime($rawCreated);
+                    if (!empty($arr['created_at']) && preg_match('#^\d{4}-\d{2}-\d{2}#', (string)$arr['created_at'])) {
+                        $arr['created_at'] = \App\Helpers\Helpers::thaiDateTime($arr['created_at']);
+                    }
+                    if (!empty($arr['target_effective_date'])) {
+                        $arr['target_effective_date_display'] = \App\Helpers\Helpers::thaiDate($arr['target_effective_date']);
+                    }
+
                     return $arr;
                 })->toArray();
             }
@@ -232,32 +309,157 @@ class DarService
     }
 
     /**
-     * คำนวณสรุปยอดสถิติ 3 การ์ดด้านบน
+     * คำนวณสรุปยอดสถิติการ์ดสถานะคำขอ
      */
+    /**
+     * ดึงขั้นตอนการอนุมัติที่เปิดใช้งานจริงจากตาราง workflow_steps (Backend Workflow Config)
+     * หากเพิ่ม/ลด/ปิด/สลับลำดับขั้นตอนในหลังบ้าน ระบบอนุมัติจะเปลี่ยนตามทันที
+     */
+    public function getActiveWorkflowSteps(string $workflowCode = 'dar_workflow'): array
+    {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('workflow_steps')) {
+                $dbSteps = \App\Models\WorkflowStep::getActiveSteps($workflowCode);
+                if ($dbSteps->isNotEmpty()) {
+                    $result = [];
+                    $idx = 1;
+                    foreach ($dbSteps as $s) {
+                        $shortName = trim(preg_replace('/^Step\s*\d+\s*:\s*/i', '', (string)$s->name));
+                        $codeLower = strtolower((string)$s->step_code);
+                        $isDist = ($codeLower === 'dcc' || str_contains($codeLower, 'distribut') || str_contains((string)$s->name, 'แจกจ่าย'));
+                        $isDiCheckpoint = ($codeLower === 'step1_di' || ($idx === 1 && str_contains($codeLower, 'di')));
+
+                        $result[] = [
+                            'id'                   => $s->id,
+                            'step_no'              => $idx,
+                            'step_code'            => $s->step_code,
+                            'name'                 => $s->name,
+                            'short_name'           => $shortName ?: $s->name,
+                            'name_en'              => $s->name_en ?: $shortName,
+                            'required_role'        => $s->required_role ?: $shortName,
+                            'role_slug'            => $s->role_slug,
+                            'sla_days'             => (int)$s->sla_days,
+                            'color'                => $s->color ?: 'primary',
+                            'icon'                 => $s->icon ?: 'ti tabler-clipboard-check',
+                            'description'          => $s->description ?? '',
+                            'can_approve'          => (bool)$s->can_approve,
+                            'can_reject'           => (bool)$s->can_reject,
+                            'can_return'           => (bool)$s->can_return,
+                            'can_skip'             => (bool)$s->can_skip,
+                            'is_distribution_step' => $isDist,
+                            'is_di_checkpoint'     => $isDiCheckpoint,
+                        ];
+                        $idx++;
+                    }
+                    return $result;
+                }
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Failed to load workflow_steps: ' . $e->getMessage());
+        }
+
+        // Fallback 4 ขั้นตอนมาตรฐาน
+        return [
+            [
+                'id' => 1, 'step_no' => 1, 'step_code' => 'step1_di',
+                'name' => 'Step 1: เจ้าหน้าที่ DI / ผู้ทบทวน', 'short_name' => 'เจ้าหน้าที่ DI',
+                'name_en' => 'DI Officer', 'required_role' => 'เจ้าหน้าที่ DI', 'role_slug' => 'di',
+                'sla_days' => 2, 'color' => 'warning', 'icon' => 'ti tabler-clipboard-check',
+                'description' => 'ตรวจสอบความถูกต้องและระบุการแจกจ่าย',
+                'can_approve' => true, 'can_reject' => true, 'can_return' => true, 'can_skip' => false,
+                'is_distribution_step' => false, 'is_di_checkpoint' => true,
+            ],
+            [
+                'id' => 2, 'step_no' => 2, 'step_code' => 'step2_qmr',
+                'name' => 'Step 2: ผู้จัดการแผนก / QMR ตรวจสอบ', 'short_name' => 'QMR ตรวจสอบ',
+                'name_en' => 'QMR Review', 'required_role' => 'QMR', 'role_slug' => 'qmr',
+                'sla_days' => 3, 'color' => 'info', 'icon' => 'ti tabler-shield-check',
+                'description' => 'ตรวจสอบความสอดคล้องตามระบบคุณภาพ',
+                'can_approve' => true, 'can_reject' => true, 'can_return' => true, 'can_skip' => false,
+                'is_distribution_step' => false, 'is_di_checkpoint' => false,
+            ],
+            [
+                'id' => 3, 'step_no' => 3, 'step_code' => 'step3_ceo',
+                'name' => 'Step 3: ผู้บริหารสูงสุด / CEO ลงนามอนุมัติ', 'short_name' => 'CEO อนุมัติ',
+                'name_en' => 'CEO Sign-off', 'required_role' => 'CEO', 'role_slug' => 'ceo',
+                'sla_days' => 2, 'color' => 'primary', 'icon' => 'ti tabler-award',
+                'description' => 'ลงนามอนุมัติบังคับใช้',
+                'can_approve' => true, 'can_reject' => true, 'can_return' => true, 'can_skip' => false,
+                'is_distribution_step' => false, 'is_di_checkpoint' => false,
+            ],
+            [
+                'id' => 4, 'step_no' => 4, 'step_code' => 'dcc',
+                'name' => 'Step 4: DCC ดำเนินการแจกจ่าย / เผยแพร่', 'short_name' => 'รอแจกจ่าย',
+                'name_en' => 'DCC Distribution', 'required_role' => 'DCC Controller', 'role_slug' => 'dcc',
+                'sla_days' => 1, 'color' => 'success', 'icon' => 'ti tabler-folders',
+                'description' => 'แจกจ่ายและประกาศใช้เอกสาร',
+                'can_approve' => true, 'can_reject' => false, 'can_return' => false, 'can_skip' => false,
+                'is_distribution_step' => true, 'is_di_checkpoint' => false,
+            ],
+        ];
+    }
+
     public function getStats(?array $records = null): array
     {
         $all = $records !== null ? $records : $this->getAllRecords();
+        $activeSteps = $this->getActiveWorkflowSteps();
+        $totalSteps = count($activeSteps);
+
         $newCount = 0;
         $procCount = 0;
         $compCount = 0;
+        $retCount = 0;
+        $rejCount = 0;
+        $stepCounts = [];
+        for ($i = 1; $i <= max(4, $totalSteps); $i++) {
+            $stepCounts[$i] = 0;
+        }
 
         foreach ($all as $r) {
             $step = $r['current_step'] ?? '';
             $statusType = $r['status_type'] ?? '';
+            $status = $r['status'] ?? '';
+            $stepNum = isset($r['step_number']) ? (int)$r['step_number'] : (
+                preg_match('/Step\s*(\d+)/i', $step, $m) ? (int)$m[1]
+                : (str_contains($step, 'แจกจ่าย') ? $totalSteps
+                : ((str_contains($step, 'Finish') || str_contains($step, 'เสร็จ')) ? ($totalSteps + 1) : 1))
+            );
 
-            if ($statusType === 'completed') {
+            if ($statusType === 'cancelled' || $statusType === 'rejected' || str_contains($status, 'ยกเลิก') || str_contains($status, 'ปฏิเสธ')) {
+                $rejCount++;
+            } elseif ($statusType === 'completed' || str_contains($step, 'เสร็จ') || str_contains($step, 'Finish') || $stepNum > $totalSteps) {
                 $compCount++;
-            } elseif (str_contains($step, 'Step 1') || $statusType === 'new') {
-                $newCount++;
+            } elseif ($statusType === 'returned' || str_contains($status, 'ส่งกลับ')) {
+                $retCount++;
             } else {
-                $procCount++;
+                $clampedStep = max(1, min($totalSteps, $stepNum));
+                $stepCounts[$clampedStep] = ($stepCounts[$clampedStep] ?? 0) + 1;
+                if ($clampedStep === 1 || $statusType === 'new') {
+                    $newCount++;
+                } else {
+                    $procCount++;
+                }
             }
         }
 
+        $pendingCount = $newCount + $procCount;
+
         return [
-            'new' => $newCount,
-            'process' => $procCount,
-            'completed' => $compCount,
+            'new'         => $newCount,
+            'steps'       => $stepCounts,
+            'total_steps' => $totalSteps,
+            'step1'       => $stepCounts[1] ?? 0,
+            'step2'       => $stepCounts[2] ?? 0,
+            'step3'       => $stepCounts[3] ?? 0,
+            'step4'       => $stepCounts[4] ?? 0,
+            'process'     => $procCount,
+            'pending'     => $pendingCount,
+            'in_progress' => $pendingCount,
+            'returned'    => $retCount,
+            'completed'   => $compCount,
+            'rejected'    => $rejCount,
+            'cancelled'   => $rejCount,
+            'finish'      => $compCount,
         ];
     }
 
@@ -297,6 +499,11 @@ class DarService
         $requesterName = Auth::check() ? Auth::user()->name : ($data['owner'] ?? $data['requester_name'] ?? 'กิตติพัฒน์ มานุช');
         $requesterEmpCode = Auth::check() ? (Auth::user()->emp_code ?? '11668') : '11668';
 
+        $activeSteps = $this->getActiveWorkflowSteps();
+        $firstStep = $activeSteps[0];
+        $firstShortName = $firstStep['short_name'] ?? 'เจ้าหน้าที่ DI';
+        $firstRole = $firstStep['required_role'] ?: $firstShortName;
+
         $nowFormatted = date('d/m/Y H:i');
         $newRecord = [
             'id' => (string) (time() . rand(100, 999)),
@@ -307,7 +514,7 @@ class DarService
             'plant' => $data['plant'] ?? 'All Factories (ทุกโรงงาน)',
             'doc_code' => $data['doc_code'] ?? 'QF-NEW',
             'doc_name' => $data['doc_name'] ?? 'เอกสารร่างใหม่',
-            'rev_no' => isset($data['rev_no']) && $data['rev_no'] !== '' ? $data['rev_no'] : '00',
+            'rev_no' => (isset($data['rev_no']) && $data['rev_no'] !== '' && $data['rev_no'] !== '-') ? $data['rev_no'] : '00',
             'action_type' => $data['action_type'] ?? 'ขอขึ้นทะเบียนเอกสารใหม่',
             'file_name' => $fileName,
             'file_size' => $fileSize,
@@ -319,12 +526,12 @@ class DarService
             'requester_emp_code' => $requesterEmpCode,
             'created_at' => $nowFormatted,
             'date_raw' => date('Y-m-d H:i:s'),
-            'current_step' => 'Step 1: เจ้าหน้าที่ DI',
+            'current_step' => "Step 1: {$firstShortName}",
             'step_number' => 1,
-            'status' => 'รอเจ้าหน้าที่ DI ตรวจสอบ (Step 1)',
+            'status' => "รอ{$firstShortName} (Step 1)",
             'status_label' => 'DAR NEW (STEP 1)',
             'status_type' => 'new',
-            'status_badge' => 'warning',
+            'status_badge' => $firstStep['color'] ?? 'warning',
             'target_departments' => [],
             'distribution_checkpoint_passed' => false,
             'workflow_history' => [
@@ -340,13 +547,13 @@ class DarService
                 ],
                 [
                     'step' => 'STEP 1',
-                    'title' => 'เจ้าหน้าที่ DI',
-                    'actor' => 'เจ้าหน้าที่ DI (Document Information)',
-                    'action' => 'รอตรวจสอบความถูกต้องและระบุการแจกจ่าย (Checkpoint)',
+                    'title' => $firstShortName,
+                    'actor' => $firstRole,
+                    'action' => 'รอพิจารณาตรวจสอบเอกสาร (Step 1)',
                     'timestamp' => 'กำลังดำเนินการ',
-                    'badge' => 'warning',
+                    'badge' => $firstStep['color'] ?? 'warning',
                     'status' => 'In Progress',
-                    'comment' => 'รอเจ้าหน้าที่ DI ตรวจสอบและระบุหน่วยงานแจกจ่ายตามมาตรฐาน SS-MS-04'
+                    'comment' => $firstStep['description'] ?: "รอ{$firstShortName} ตรวจสอบความถูกต้องของคำขอ"
                 ]
             ]
         ];
@@ -374,7 +581,7 @@ class DarService
      * บันทึกการแจกจ่ายเอกสารโดยเจ้าหน้าที่ DI (Rule 1 Checkpoint: เป็นการแจ้งเตือนผ่านเมล)
      * อ้างอิงรายชื่อแผนกตามมาตรฐาน SS-MS-04
      */
-    public function saveDistribution($id, array $targetDepartments, ?string $notes = null, ?string $additionalEmails = null, bool $notifyEmail = true): ?array
+    public function saveDistribution($id, array $targetDepartments, ?string $notes = null, ?string $additionalEmails = null, bool $notifyEmail = true, array $targetUsers = []): ?array
     {
         $records = $this->getAllRecords();
         $updated = null;
@@ -384,25 +591,35 @@ class DarService
             if ($r['id'] == $id || ($r['dar_no'] ?? '') == $id) {
                 $targetDeptsClean = array_values(array_unique(array_filter($targetDepartments)));
                 $r['target_departments'] = $targetDeptsClean;
+                $r['target_users'] = $targetUsers;
                 $r['distribution_notes'] = $notes ?? '';
                 $r['additional_emails'] = $additionalEmails ?? '';
                 $r['notify_email'] = $notifyEmail;
-                $r['distribution_checkpoint_passed'] = !empty($targetDeptsClean);
+                $r['distribution_checkpoint_passed'] = (!empty($targetDeptsClean) || !empty($targetUsers));
                 $r['distribution_set_by'] = Auth::check() ? Auth::user()->name : 'เจ้าหน้าที่ DI (Document Information)';
                 $r['distribution_set_at'] = $now;
 
                 $deptListStr = implode(', ', $targetDeptsClean);
+                $userCount = count($targetUsers);
+                $targetDescParts = [];
+                if (!empty($targetDeptsClean)) {
+                    $targetDescParts[] = 'หน่วยงาน: ' . $deptListStr;
+                }
+                if ($userCount > 0) {
+                    $targetDescParts[] = "รายบุคคล ({$userCount} ท่าน)";
+                }
+                $targetDesc = implode(' + ', $targetDescParts) ?: 'ยังไม่ได้ระบุ';
 
                 // Add Checkpoint record to workflow history
                 $r['workflow_history'][] = [
                     'step' => 'DISTRIBUTE',
                     'title' => 'ระบุการแจกจ่าย (เป็นการแจ้งเตือนผ่านเมล)',
                     'actor' => $r['distribution_set_by'],
-                    'action' => 'ระบุการแจกจ่ายแจ้งเตือนผ่านเมลไปยังหน่วยงาน: ' . $deptListStr . (!empty($additionalEmails) ? " (อีเมลเพิ่มเติม: {$additionalEmails})" : ""),
+                    'action' => 'ระบุการแจกจ่ายแจ้งเตือนผ่านเมลไปยัง: ' . $targetDesc . (!empty($additionalEmails) ? " (อีเมลเพิ่มเติม: {$additionalEmails})" : ""),
                     'timestamp' => $now . ' น.',
                     'badge' => 'info',
                     'status' => 'Checkpoint Passed',
-                    'comment' => $notes ?: 'ระบุการแจกจ่ายตามมาตรฐาน SS-MS-04 เรียบร้อยแล้ว (ระบบจะส่งอีเมลแจ้งเตือนเมื่อ CEO อนุมัติ)'
+                    'comment' => $notes ?: 'ระบุการแจกจ่ายเรียบร้อยแล้ว (ระบบจะส่งอีเมลแจ้งเตือนเมื่อ CEO อนุมัติ)'
                 ];
 
                 $updated = $r;
@@ -419,111 +636,126 @@ class DarService
     }
 
     /**
-     * อัปเดตสถานะและขั้นตอนตามเงื่อนไข Workflow 3 ขั้นตอน:
-     * Rule 1: Step 1 (DI) ตรวจสอบและระบุการแจกจ่าย (Checkpoint) ก่อนส่ง Step 2
-     * Rule 2: Step 2 (QMR) ตรวจสอบก่อนส่ง Step 3 หรือยกเลิกได้
-     * Rule 3: Step 3 (CEO) อนุมัติเอกสาร และส่งอีเมลแจ้งเตือนไปยังหน่วยงานเป้าหมาย
+     * อัปเดตสถานะและขั้นตอนแบบไดนามิกตามตาราง workflow_steps ที่ตั้งค่าในหลังบ้าน
+     * รองรับการเพิ่มขั้นตอน, ลดขั้นตอน, ปิดขั้นตอน และปรับลำดับขั้นตอนได้จริง
      */
-    public function updateStatus($id, string $action, string $comment = ''): ?array
+    public function updateStatus($id, string $action, ?string $comment = '', ?array $targetDepts = null, bool $sendEmail = false, ?array $targetUsers = null): ?array
     {
         $records = $this->getAllRecords();
+        $activeSteps = $this->getActiveWorkflowSteps();
+        $totalSteps = count($activeSteps);
         $updatedRecord = null;
         $now = date('d/m/Y H:i');
+        $comment = (string)($comment ?? '');
 
         foreach ($records as &$r) {
             if ($r['id'] == $id || ($r['dar_no'] ?? '') == $id) {
 
                 if ($action === 'approve') {
-                    // STEP 1 -> STEP 2
-                    if ($r['step_number'] == 1 || str_contains($r['current_step'] ?? '', 'Step 1')) {
-                        // Enforce Rule 1 Checkpoint: DI must specify target distribution departments before advancing!
-                        if (empty($r['distribution_checkpoint_passed']) || empty($r['target_departments'])) {
-                            return [
-                                'error' => 'checkpoint_required',
-                                'message' => "เจ้าหน้าที่ DI ต้องกำหนดการแจกจ่ายเอกสาร (เลือกแผนกเป้าหมายตามมาตรฐาน SS-MS-04) ให้เป็น Checkpoint ก่อนกดอนุมัติส่งข้อมูลไปยัง STEP 2",
-                                'dar_no' => $r['dar_no'],
-                                'record' => $r
-                            ];
+                    // หา step ปัจจุบันของคำขอ
+                    $currentStepNum = isset($r['step_number']) ? (int)$r['step_number'] : (
+                        preg_match('/Step\s*(\d+)/i', (string)($r['current_step'] ?? ''), $m) ? (int)$m[1] : 1
+                    );
+                    if ($currentStepNum < 1) $currentStepNum = 1;
+
+                    $currentStepObj = $activeSteps[$currentStepNum - 1] ?? end($activeSteps);
+                    $actorName = Auth::check() ? Auth::user()->name : ($currentStepObj['required_role'] ?: $currentStepObj['short_name']);
+
+                    // หากมีการส่ง target_departments หรือ target_users มา ให้อัปเดตเก็บไว้
+                    if ($targetDepts !== null && !empty($targetDepts)) {
+                        $r['target_departments'] = $targetDepts;
+                    }
+                    if ($targetUsers !== null) {
+                        $r['target_users'] = $targetUsers;
+                    }
+
+                    // หากเป็นขั้น DI Checkpoint (Step 1) และยังไม่ได้ระบุการแจกจ่าย ให้ตั้งค่าเริ่มต้น ['ALL']
+                    if (!empty($currentStepObj['is_di_checkpoint'])) {
+                        if (empty($r['target_departments']) && empty($r['target_users'])) {
+                            $r['target_departments'] = ['ALL'];
+                        }
+                        $r['distribution_checkpoint_passed'] = (!empty($r['target_departments']) || !empty($r['target_users']));
+                        $r['distribution_set_by'] = $actorName;
+                        $r['distribution_set_at'] = $now;
+                    }
+
+                    $nextStepNum = $currentStepNum + 1;
+
+                    // กรณีที่ 1: ยังมีขั้นตอนถัดไปใน workflow_steps ที่เปิดใช้งาน
+                    if ($nextStepNum <= $totalSteps) {
+                        $nextStepObj = $activeSteps[$nextStepNum - 1];
+                        $nextShort = $nextStepObj['short_name'];
+
+                        $r['current_step'] = "Step {$nextStepNum}: {$nextShort}";
+                        $r['step_number'] = $nextStepNum;
+                        $r['status'] = "รอ{$nextShort} (Step {$nextStepNum})";
+                        $r['status_label'] = !empty($nextStepObj['is_distribution_step'])
+                            ? 'DAR DISTRIBUTE'
+                            : "DAR STEP {$nextStepNum}";
+                        $r['status_type'] = 'process';
+                        $r['status_badge'] = $nextStepObj['color'] ?: 'primary';
+
+                        // บันทึกประวัติอนุมัติระดับบริหารเมื่อผ่านขั้น CEO หรือกำลังเข้าขั้นแจกจ่าย
+                        if (($currentStepObj['step_code'] ?? '') === 'step3_ceo' || !empty($nextStepObj['is_distribution_step'])) {
+                            $r['ceo_approved_at'] = $now;
+                            $r['ceo_approved_by'] = $actorName;
                         }
 
-                        $r['current_step'] = 'Step 2: เจ้าหน้าที่ QMR';
-                        $r['step_number'] = 2;
-                        $r['status'] = 'รอเจ้าหน้าที่ QMR ตรวจสอบ (Step 2)';
-                        $r['status_label'] = 'DAR PROCESS (QMR)';
-                        $r['status_type'] = 'process';
-                        $r['status_badge'] = 'info';
-
                         $r['workflow_history'][] = [
-                            'step' => 'STEP 1',
-                            'title' => 'เจ้าหน้าที่ DI อนุมัติผ่าน Checkpoint',
-                            'actor' => Auth::check() ? Auth::user()->name : 'เจ้าหน้าที่ DI',
-                            'action' => 'ตรวจสอบความถูกต้องและอนุมัติส่งต่อไปยัง STEP 2 (QMR)',
+                            'step'      => "STEP {$currentStepNum}",
+                            'title'     => "{$currentStepObj['short_name']} อนุมัติเรียบร้อย",
+                            'actor'     => $actorName,
+                            'action'    => "อนุมัติและส่งต่อไปยัง Step {$nextStepNum}: {$nextShort}",
                             'timestamp' => $now . ' น.',
-                            'badge' => 'success',
-                            'status' => 'Done',
-                            'comment' => $comment ?: 'ตรวจสอบความถูกต้องของเอกสารและการแจกจ่ายเรียบร้อยแล้ว'
+                            'badge'     => 'success',
+                            'status'    => 'Done',
+                            'comment'   => $comment ?: "พิจารณาตรวจสอบและอนุมัติเรียบร้อยแล้ว ส่งต่อไปยัง Step {$nextStepNum} ({$nextShort})"
                         ];
 
-                    // STEP 2 -> STEP 3
-                    } elseif ($r['step_number'] == 2 || str_contains($r['current_step'] ?? '', 'Step 2')) {
-                        $r['current_step'] = 'Step 3: CEO';
-                        $r['step_number'] = 3;
-                        $r['status'] = 'รอ CEO อนุมัติเอกสาร (Step 3)';
-                        $r['status_label'] = 'DAR PROCESS (CEO)';
-                        $r['status_type'] = 'process';
-                        $r['status_badge'] = 'primary';
-
-                        $r['workflow_history'][] = [
-                            'step' => 'STEP 2',
-                            'title' => 'เจ้าหน้าที่ QMR ตรวจสอบเรียบร้อย',
-                            'actor' => Auth::check() ? Auth::user()->name : 'คุณวิชัย สุขเสถียร (QMR)',
-                            'action' => 'ตรวจสอบความสอดคล้องตามระบบบริหารคุณภาพและส่งต่อไปยัง STEP 3 (CEO)',
-                            'timestamp' => $now . ' น.',
-                            'badge' => 'success',
-                            'status' => 'Done',
-                            'comment' => $comment ?: 'ตรวจสอบความถูกต้องเรียบร้อยแล้ว ส่งต่อให้ CEO พิจารณาอนุมัติ'
-                        ];
-
-                    // STEP 3 -> FINISH (CEO Approve -> Trigger Email Notification!)
-                    } elseif ($r['step_number'] == 3 || str_contains($r['current_step'] ?? '', 'Step 3')) {
+                    // กรณีที่ 2: อนุมัติครบขั้นตอนสุดท้ายแล้ว -> ประกาศใช้เสร็จสิ้นสมบูรณ์!
+                    } else {
                         $r['current_step'] = 'Finish: ขึ้นทะเบียนเสร็จสิ้น';
-                        $r['step_number'] = 4;
+                        $r['step_number'] = $totalSteps + 1;
                         $r['status'] = 'ขึ้นทะเบียนเสร็จสิ้น (ประกาศบังคับใช้)';
                         $r['status_label'] = 'DAR COMPLETED';
                         $r['status_type'] = 'completed';
                         $r['status_badge'] = 'success';
-                        $r['email_notified_at'] = $now;
 
-                        // Trigger Email Notification to target departments defined by DI
-                        $emailLog = $this->sendDistributionEmails($r);
+                        if (empty($r['ceo_approved_at'])) {
+                            $r['ceo_approved_at'] = $now;
+                            $r['ceo_approved_by'] = $actorName;
+                        }
 
-                        // Auto-sync เข้าสู่ระบบแจกจ่ายเอกสารทันทีเมื่อ CEO อนุมัติ (Event-driven Sync)
+                        // ส่งอีเมลเฉพาะเมื่อ sendEmail เป็นจริง และมีเป้าหมายระบุไว้
+                        $emailSent = false;
+                        $hasTarget = (!empty($r['target_departments']) || !empty($r['target_users']));
+                        if ($sendEmail && $hasTarget) {
+                            $r['email_notified_at'] = $now;
+                            $this->sendDistributionEmails($r);
+                            $emailSent = true;
+                        } else {
+                            $r['email_notified_at'] = null;
+                        }
+
+                        // Auto-sync เข้าสู่ระบบแจกจ่ายเอกสารทันทีเมื่อประกาศใช้เสร็จสิ้น
                         try {
                             app(\App\Modules\Distribution\Services\DistributionService::class)->syncDarRecord($r);
                         } catch (\Throwable $e) {
                             \Illuminate\Support\Facades\Log::warning('Auto sync DAR to distribution failed: ' . $e->getMessage());
                         }
 
-                        $deptListStr = !empty($r['target_departments']) ? implode(', ', $r['target_departments']) : 'ทุกหน่วยงาน';
+                        $deptListStr = !empty($r['target_departments']) ? implode(', ', $r['target_departments']) : 'ยังไม่ได้ระบุ';
                         $r['workflow_history'][] = [
-                            'step' => 'STEP 3',
-                            'title' => 'CEO อนุมัติเอกสาร',
-                            'actor' => Auth::check() ? Auth::user()->name : 'คุณธวัชชัย วรวงศ์ (CEO)',
-                            'action' => 'อนุมัติประกาศใช้เอกสารอย่างเป็นทางการ',
+                            'step'      => !empty($currentStepObj['is_distribution_step']) ? 'DISTRIBUTE' : "STEP {$currentStepNum}",
+                            'title'     => "{$currentStepObj['short_name']} อนุมัติและประกาศใช้เสร็จสิ้น" . ($emailSent ? ' & ส่งอีเมลแจ้งเตือน' : ''),
+                            'actor'     => $actorName,
+                            'action'    => $emailSent
+                                ? "อนุมัติขั้นตอนสุดท้ายและส่งอีเมลแจ้งเตือนประกาศใช้ถึงหน่วยงานเป้าหมาย ({$deptListStr}) เรียบร้อยแล้ว"
+                                : "อนุมัติขั้นตอนสุดท้ายและประกาศบังคับใช้เอกสารเรียบร้อยแล้ว (หน่วยงานเป้าหมาย: {$deptListStr})",
                             'timestamp' => $now . ' น.',
-                            'badge' => 'success',
-                            'status' => 'Done',
-                            'comment' => $comment ?: 'อนุมัติให้ประกาศใช้เอกสารในระบบ Intranet'
-                        ];
-                        $r['workflow_history'][] = [
-                            'step' => 'FINISH',
-                            'title' => 'ขึ้นทะเบียนเสร็จสิ้น & แจ้งเตือนผ่านอีเมล',
-                            'actor' => 'ระบบ Intranet QMES (Automated)',
-                            'action' => "ส่งอีเมลแจ้งเตือนประกาศใช้เอกสารถึงหน่วยงานเป้าหมาย ({$deptListStr}) เรียบร้อยแล้ว",
-                            'timestamp' => $now . ' น.',
-                            'badge' => 'success',
-                            'status' => 'Done',
-                            'comment' => 'เอกสารมีผลบังคับใช้และบรรจุใน Document Master List เรียบร้อยแล้ว'
+                            'badge'     => 'success',
+                            'status'    => 'Done',
+                            'comment'   => $comment ?: 'เอกสารมีผลบังคับใช้ใน Document Master List เรียบร้อยแล้ว'
                         ];
 
                         // Trigger Revision Control: ปรับสถานะ Rev เก่าเป็น Obsolete / Superseded อัตโนมัติ & บันทึกฉบับใหม่
@@ -534,6 +766,64 @@ class DarService
                         } catch (\Throwable $e) {
                             \Illuminate\Support\Facades\Log::error("Error applying revision control for DAR {$r['dar_no']}: " . $e->getMessage());
                         }
+                    }
+
+                } elseif ($action === 'finish_distribute') {
+                    // Force finish from distribution stage
+                    $r['current_step'] = 'Finish: ขึ้นทะเบียนเสร็จสิ้น';
+                    $r['step_number'] = $totalSteps + 1;
+                    $r['status'] = 'ขึ้นทะเบียนเสร็จสิ้น (ประกาศบังคับใช้)';
+                    $r['status_label'] = 'DAR COMPLETED';
+                    $r['status_type'] = 'completed';
+                    $r['status_badge'] = 'success';
+
+                    if ($targetDepts !== null) {
+                        $r['target_departments'] = $targetDepts;
+                    }
+                    if ($targetUsers !== null) {
+                        $r['target_users'] = $targetUsers;
+                    }
+
+                    $emailSent = false;
+                    $hasTarget = (!empty($r['target_departments']) || !empty($r['target_users']));
+                    if ($sendEmail && $hasTarget) {
+                        $r['email_notified_at'] = $now;
+                        $emailLog = $this->sendDistributionEmails($r);
+                        $emailSent = true;
+                    } else {
+                        $r['email_notified_at'] = null;
+                    }
+
+                    try {
+                        app(\App\Modules\Distribution\Services\DistributionService::class)->syncDarRecord($r);
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('Auto sync DAR to distribution failed: ' . $e->getMessage());
+                    }
+
+                    $deptListStr = !empty($r['target_departments']) ? implode(', ', $r['target_departments']) : '';
+                    $userCount = !empty($r['target_users']) ? count($r['target_users']) : 0;
+                    $distParts = [];
+                    if (!empty($deptListStr)) $distParts[] = "หน่วยงาน: {$deptListStr}";
+                    if ($userCount > 0) $distParts[] = "บุคคล ({$userCount} ท่าน)";
+                    $distSummary = implode(' + ', $distParts) ?: 'ยังไม่ได้ระบุ';
+
+                    $r['workflow_history'][] = [
+                        'step' => 'DISTRIBUTE',
+                        'title' => 'แจกจ่ายเอกสารและประกาศใช้เสร็จสิ้น',
+                        'actor' => Auth::check() ? Auth::user()->name : 'เจ้าหน้าที่ DI',
+                        'action' => 'แจกจ่ายไปยัง: ' . $distSummary . ($emailSent ? ' (ส่งอีเมลแจ้งเตือนแล้ว)' : ' (ไม่ส่งอีเมล)'),
+                        'timestamp' => $now . ' น.',
+                        'badge' => 'success',
+                        'status' => 'Done',
+                        'comment' => $comment ?: ($emailSent ? 'จัดส่งอีเมลแจ้งเตือนการแจกจ่ายเรียบร้อยแล้ว' : 'บันทึกการแจกจ่ายเรียบร้อย (ไม่ส่งอีเมล)')
+                    ];
+
+                    try {
+                        $docService = app(\App\Modules\Document\Services\DocumentService::class);
+                        $revResult = $docService->handleDarApproval($r);
+                        \Illuminate\Support\Facades\Log::info("Revision Control applied for DAR {$r['dar_no']}: ", $revResult);
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::error("Error applying revision control for DAR {$r['dar_no']}: " . $e->getMessage());
                     }
 
                 } elseif ($action === 'cancel' || $action === 'reject') {
@@ -586,18 +876,33 @@ class DarService
     }
 
     /**
-     * ส่งอีเมลแจ้งเตือนไปยังหน่วยงานเป้าหมายที่ DI กำหนดไว้เมื่อ CEO อนุมัติใน Step 3
+     * ดำเนินการแจกจ่ายและเปลี่ยนสถานะเป็น เสร็จสิ้น (Finish) ทันที
+     */
+    public function finishWithDistribution($id, ?string $comment = '', ?array $targetDepts = null, bool $sendEmail = false, ?array $targetUsers = null): ?array
+    {
+        return $this->updateStatus($id, 'finish_distribute', $comment, $targetDepts, $sendEmail, $targetUsers);
+    }
+
+    /**
+     * ส่งอีเมลแจ้งเตือนไปยังหน่วยงานเป้าหมายและบุคคลที่ DI กำหนดไว้เมื่อ CEO อนุมัติใน Step 3
      */
     public function sendDistributionEmails(array $r): array
     {
         $targetDepts = $r['target_departments'] ?? [];
-        if (empty($targetDepts)) {
-            $targetDepts = ['ALL'];
+        $rawTargetUsers = $r['target_users'] ?? [];
+        if (is_string($rawTargetUsers)) {
+            $targetUsers = json_decode($rawTargetUsers, true) ?: [];
+        } else {
+            $targetUsers = (array)$rawTargetUsers;
+        }
+
+        if (empty($targetDepts) && empty($targetUsers)) {
+            return []; // อย่าส่งอีเมลหากไม่ได้ระบุแผนกหรือบุคคลเป้าหมาย
         }
 
         $docCode = $r['doc_code'] ?? 'DOC-NEW';
         $docName = $r['doc_name'] ?? 'เอกสารควบคุมคุณภาพ';
-        $revNo = $r['rev_no'] ?? '00';
+        $revNo = (!empty($r['rev_no']) && $r['rev_no'] !== '-') ? $r['rev_no'] : '00';
         $darNo = $r['dar_no'] ?? '-';
         $effDate = $r['target_effective_date'] ?? date('d/m/Y');
         $deptListStr = implode(', ', $targetDepts);
@@ -608,6 +913,12 @@ class DarService
         $recipients = [];
         foreach ($targetDepts as $deptCode) {
             $recipients[] = strtolower(trim($deptCode)) . '@kumwell.com';
+        }
+        foreach ($targetUsers as $u) {
+            $uEmail = is_array($u) ? ($u['email'] ?? '') : '';
+            if (!empty($uEmail) && filter_var($uEmail, FILTER_VALIDATE_EMAIL)) {
+                $recipients[] = strtolower(trim($uEmail));
+            }
         }
         if (!empty($r['additional_emails'])) {
             $extraEmails = array_map('trim', explode(',', $r['additional_emails']));
@@ -834,6 +1145,10 @@ class DarService
                 ? (is_array($r['workflow_history']) ? json_encode($r['workflow_history'], JSON_UNESCAPED_UNICODE) : $r['workflow_history'])
                 : null;
 
+            $targetUsers = isset($r['target_users'])
+                ? (is_array($r['target_users']) ? json_encode($r['target_users'], JSON_UNESCAPED_UNICODE) : $r['target_users'])
+                : null;
+
             $updateData = [
                 'date_raw' => $r['date_raw'] ?? date('Y-m-d H:i:s'),
                 'doc_code' => $r['doc_code'] ?? 'DOC-001',
@@ -855,6 +1170,7 @@ class DarService
                 'status_type' => $r['status_type'] ?? 'pending',
                 'status_badge' => $r['status_badge'] ?? 'warning',
                 'target_departments' => $targetDepts,
+                'target_users' => $targetUsers,
                 'distribution_checkpoint_passed' => !empty($r['distribution_checkpoint_passed']) ? 1 : 0,
                 'workflow_history' => $workflowHistory,
                 'distribution_notes' => $r['distribution_notes'] ?? null,

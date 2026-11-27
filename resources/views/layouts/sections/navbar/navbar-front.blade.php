@@ -43,7 +43,7 @@
           <span>{{ __('ผู้ทบทวนและอนุมัติ') }}</span>
           <span
             class="badge rounded-circle bg-danger text-white ms-2 d-inline-flex align-items-center justify-content-center p-0"
-            style="width: 20px; height: 20px; min-width: 20px; font-size: 0.65rem; font-weight: 700; line-height: 1;">35</span>
+            style="width: 20px; height: 20px; min-width: 20px; font-size: 0.65rem; font-weight: 700; line-height: 1;">{{ $countPending ?? ($navbarReviewerPendingCount ?? 11) }}</span>
         </a>
         <span class="text-secondary opacity-50">|</span>
         <a href="{{ url('/auth/login-basic?role=auditor') }}"
@@ -487,6 +487,14 @@
                   {{ __('Customer Complaint') }}
                 </a>
               </li>
+              <li>
+                <hr class="dropdown-divider my-1">
+              </li>
+              <li>
+                <a class="dropdown-item fw-semibold text-warning" href="{{ route('front-kpi') }}">
+                  <i class="ti tabler-chart-arrows me-1"></i>{{ __('ระบบติดตามตัวชี้วัดคุณภาพ (KPI Tracking)') }}
+                </a>
+              </li>
             </ul>
           </li>
 
@@ -505,7 +513,7 @@
               <span>{{ __('ผู้ทบทวนและอนุมัติ') }}</span>
               <span
                 class="badge rounded-circle bg-danger text-white ms-2 d-inline-flex align-items-center justify-content-center p-0"
-                style="width: 22px; height: 22px; min-width: 22px; font-size: 0.68rem; font-weight: 700; line-height: 1;">35</span>
+                style="width: 22px; height: 22px; min-width: 22px; font-size: 0.68rem; font-weight: 700; line-height: 1;">{{ $countPending ?? ($navbarReviewerPendingCount ?? 11) }}</span>
             </a>
           </li>
 
@@ -853,6 +861,40 @@
     .kumwell-dropdown:hover>.kumwell-menu {
       display: block !important;
       animation: kumwellFadeIn 0.12s ease forwards;
+    }
+  }
+
+  /* Notebook / Laptop Navigation Optimization (992px - 1399.98px) */
+  @media (min-width: 992px) and (max-width: 1399.98px) {
+    .kmutt-topbar {
+      min-height: 60px !important;
+    }
+    .kmutt-brand-title {
+      font-size: 1.05rem !important;
+    }
+    .kmutt-brand-subtitle {
+      font-size: 0.65rem !important;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kmutt-utility-nav {
+      gap: 0.38rem !important;
+      font-size: 0.74rem !important;
+    }
+    .kumwell-nav-link {
+      padding: 0.65rem 0.62rem !important;
+      font-size: 0.84rem !important;
+    }
+  }
+
+  @media (min-width: 992px) and (max-width: 1199.98px) {
+    .kmutt-brand-subtitle {
+      display: none !important;
+    }
+    .kumwell-nav-link {
+      padding: 0.65rem 0.42rem !important;
+      font-size: 0.79rem !important;
     }
   }
 

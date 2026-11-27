@@ -117,6 +117,112 @@
   </div>
 </div>
 
+{{-- Website Analytics & Active Monitoring Widget (การตรวจสอบการใช้งานเว็บไซต์) --}}
+@if(isset($analytics))
+<div class="card border-0 shadow-sm mb-4" style="background: linear-gradient(135deg, #f8faff 0%, #ffffff 100%); border-left: 4px solid #7367f0 !important;">
+  <div class="card-body p-4">
+    <div class="row align-items-center g-4">
+      <!-- Left: Key Active Usage Stats -->
+      <div class="col-lg-5 border-lg-end">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <div class="avatar avatar-sm rounded-circle bg-label-primary d-flex align-items-center justify-content-center">
+              <i class="ti tabler-chart-pie text-primary fs-4"></i>
+            </div>
+            <div>
+              <h5 class="fw-bold mb-0 text-dark">สถิติการใช้งานเว็บไซต์ (Website Analytics)</h5>
+              <small class="text-muted">รอบเดือน {{ $analytics['current_month_label'] }}</small>
+            </div>
+          </div>
+          <span class="badge bg-label-success small fw-bold">
+            <span class="d-inline-block rounded-circle bg-success me-1" style="width:7px; height:7px;"></span>
+            Online {{ $analytics['online_now_count'] }} คน
+          </span>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="p-3 bg-white rounded-3 border">
+              <span class="text-muted small d-block">อัตราการใช้งานประจำเดือน</span>
+              <h3 class="fw-bold text-primary mb-0 mt-1">{{ $analytics['monthly_active_rate'] }}%</h3>
+              <small class="text-success"><i class="ti tabler-trending-up me-1"></i>Active {{ $analytics['monthly_active_users'] }} / {{ $analytics['total_registered_users'] }} คน</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 bg-white rounded-3 border">
+              <span class="text-muted small d-block">ยอดเปิดดูหน้ารวมเดือนนี้</span>
+              <h3 class="fw-bold text-dark mb-0 mt-1">{{ number_format($analytics['monthly_total_views']) }}</h3>
+              <small class="text-muted">เฉลี่ย {{ $analytics['monthly_active_users'] > 0 ? round($analytics['monthly_total_views'] / $analytics['monthly_active_users'], 1) : 0 }} หน้า/คน</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3 text-start">
+          <a href="{{ route('admin-analytics') }}" class="btn btn-sm btn-primary">
+            <i class="ti tabler-chart-bar me-1"></i>ดูรายงานการวิเคราะห์ฉบับเต็ม &rarr;
+          </a>
+        </div>
+      </div>
+
+      <!-- Right: Top 3 Most Visited Pages -->
+      <div class="col-lg-7">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="fw-bold text-dark small text-uppercase">
+            <i class="ti tabler-flame text-danger me-1"></i>หน้าที่ใช้งานมากที่สุด (Top Visited Pages)
+          </span>
+          <a href="{{ route('admin-analytics') }}" class="small text-primary text-decoration-none">
+            ดูทั้งหมด ({{ count($analytics['top_pages']) }})
+          </a>
+        </div>
+
+        <div class="d-flex flex-column gap-2.5">
+          @foreach($analytics['top_5_pages'] as $idx => $p)
+            @php
+              $rNum = $idx + 1;
+              $badgeCls = match($rNum) {
+                1 => 'bg-warning text-dark',
+                2 => 'bg-secondary text-white',
+                3 => 'bg-danger text-white',
+                default => 'bg-light text-muted'
+              };
+            @endphp
+            <div class="p-2.5 bg-white rounded-3 border d-flex align-items-center justify-content-between gap-3">
+              <div class="d-flex align-items-center gap-2.5 min-w-0">
+                <span class="badge rounded-circle p-1 {{ $badgeCls }}" style="width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem;">
+                  {{ $rNum }}
+                </span>
+                <div class="min-w-0">
+                  <div class="fw-semibold text-dark text-truncate small" title="{{ $p['title'] }}">{{ $p['title'] }}</div>
+                  <small class="text-muted font-monospace" style="font-size: 0.7rem;">{{ $p['path'] }}</small>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center gap-3 flex-shrink-0 text-end">
+                <div>
+                  <span class="fw-bold text-dark font-monospace small">{{ number_format($p['total_views']) }}</span>
+                  <small class="text-muted d-block" style="font-size: 0.68rem;">views</small>
+                </div>
+                <div style="width: 80px;">
+                  <div class="d-flex justify-content-between small text-muted" style="font-size: 0.68rem;">
+                    <span>{{ $p['share_percent'] }}%</span>
+                  </div>
+                  <div class="progress" style="height: 5px;">
+                    <div class="progress-bar bg-primary" style="width: {{ $p['share_percent'] }}%;"></div>
+                  </div>
+                </div>
+                <a href="{{ url($p['path']) }}" target="_blank" class="text-muted hover-primary" title="เปิดหน้าเว็บ">
+                  <i class="ti tabler-external-link"></i>
+                </a>
+              </div>
+            </div>
+          @endforeach
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+@endif
+
 <div class="row g-4 mb-4">
   {{-- Quick Menu --}}
   <div class="col-12 col-md-4">

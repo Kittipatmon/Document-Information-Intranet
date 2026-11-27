@@ -12,30 +12,34 @@
   </ol>
 </nav>
 
-<!-- Page Header -->
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-  <div class="d-flex align-items-center gap-3">
-    <div class="rounded-3 d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" 
-         style="width: 48px; height: 48px; background: linear-gradient(135deg, #7367f0 0%, #4834d4 100%); color: white;">
-      <i class="ti tabler-history fs-2"></i>
-    </div>
+<!-- Header Card matching Calibration Archive design -->
+<div class="header-card mb-4" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.1rem 1.4rem; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div>
-      <h4 class="fw-bold mb-0 text-dark">
-        ประวัติการ Login ย้อนหลัง (Login Audit Trail)
+      <h4 class="mb-1 d-flex align-items-center gap-2 page-main-title" style="font-size: 1.15rem; font-weight: 700; color: #2f2b3d; letter-spacing: -0.2px;">
+        <span class="avatar avatar-sm bg-primary rounded p-1 text-white d-inline-flex align-items-center justify-content-center">
+          <i class="ti tabler-history fs-5"></i>
+        </span>
+        <span>ประวัติการ Login ย้อนหลัง (Login Audit Trail &amp; Access Log)</span>
       </h4>
-      <p class="text-muted small mb-0">
+      <div class="page-sub-title text-muted" style="font-size: 0.78rem; color: #82868b; margin-left: 2.35rem;">
         บันทึกประวัติและตรวจสอบกิจกรรมการเข้าสู่ระบบทั้งหมด ทั้งผ่าน Microsoft 365 และรหัสผ่านภายในองค์กร
-      </p>
+      </div>
     </div>
-  </div>
 
-  <div class="d-flex align-items-center gap-2">
-    <a href="{{ route('admin-microsoft365-export-logins', request()->query()) }}" class="btn btn-outline-secondary">
-      <i class="ti tabler-file-download me-1.5"></i>ส่งออกประวัติ Login (CSV)
-    </a>
-    <a href="{{ route('admin-microsoft365') }}" class="btn btn-primary">
-      <i class="ti tabler-settings me-1.5"></i>ตั้งค่า Microsoft 365
-    </a>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="header-badge" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; font-size: 0.8rem; font-weight: 500; padding: 0.45rem 1rem; border-radius: 20px; display: inline-flex; align-items: center; gap: 0.35rem;">
+        <i class="ti tabler-login fs-6"></i>
+        <span>วันนี้ {{ number_format($loginStats['today_total'] ?? 0) }} ครั้ง</span>
+      </span>
+
+      <a href="{{ route('admin-microsoft365-export-logins', request()->query()) }}" class="btn btn-outline-secondary btn-sm">
+        <i class="ti tabler-file-download me-1.5"></i>ส่งออก CSV
+      </a>
+      <a href="{{ route('admin-microsoft365') }}" class="btn btn-primary btn-sm">
+        <i class="ti tabler-settings me-1.5"></i>ตั้งค่า M365
+      </a>
+    </div>
   </div>
 </div>
 

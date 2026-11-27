@@ -1,5 +1,5 @@
 <!-- Frontend Footer: CMU-Style Dark Twilight Scenic Footer with Kumwell Logo -->
-<footer class="cmu-style-footer text-white pt-5 pb-4 pb-lg-5 position-relative mt-5">
+<footer class="cmu-style-footer text-white pt-5 pb-4 pb-lg-5 position-relative">
 
   <!-- Scenic Background with Twilight Gradient Overlay -->
   <div class="cmu-footer-bg"></div>
@@ -187,7 +187,9 @@
     color: #ffffff;
     font-size: 0.875rem;
     position: relative;
-    margin-top: 3.5rem !important;
+    margin-top: 0 !important;
+    border-top: none !important;
+    box-shadow: none !important;
   }
 
   .cmu-footer-container {

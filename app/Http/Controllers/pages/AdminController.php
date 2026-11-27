@@ -28,8 +28,12 @@ class AdminController extends Controller
             $deptMap = [];
         }
 
-        // ดึงสิทธิ์ Roles ทั้งหมดจาก Database: appkml_qms (เน้น System Roles: admin, editor, viewer)
-        $roles = Role::where('status', 'active')->orderBy('id')->get();
+        // ดึงสิทธิ์ System Roles เฉพาะ Admin, Editor, Viewer ตามโครงสร้างสิทธิ์ระบบ (แยกต่างหากจากสิทธิ์การอนุมัติ)
+        $systemRoleSlugs = ['admin', 'editor', 'viewer'];
+        $roles = Role::where('status', 'active')
+            ->whereIn('slug', $systemRoleSlugs)
+            ->orderByRaw("FIELD(slug, 'admin', 'editor', 'viewer')")
+            ->get();
         // ดึงการกำหนดสิทธิ์ของแต่ละผู้ใช้จาก appkml_qms.user_roles
         $userRoles = UserRole::with('role')->get()->keyBy('emp_id');
         // ดึงข้อมูลสิทธิ์การอนุมัติ (Approval Authorities) ที่แยกต่างหากจากสิทธิ์ระบบ

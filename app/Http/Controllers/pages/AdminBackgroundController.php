@@ -53,14 +53,18 @@ class AdminBackgroundController extends Controller
                 if ($file->isValid()) {
                     $filename = 'news_bg_' . time() . '.' . $file->getClientOriginalExtension();
                     $file->move(public_path('assets/img/backgrounds'), $filename);
-                    $imageUrl = asset('assets/img/backgrounds/' . $filename);
+                    $imageUrl = 'assets/img/backgrounds/' . $filename;
                 }
             } elseif ($request->filled('news_preset_image')) {
-                $imageUrl = asset($request->input('news_preset_image'));
+                $imageUrl = $request->input('news_preset_image');
             }
 
             if ($request->boolean('clear_news_image')) {
                 $imageUrl = '';
+            }
+
+            if (!empty($imageUrl) && preg_match('#assets/img/(portal|backgrounds)/[^"\']+#', $imageUrl, $m)) {
+                $imageUrl = $m[0];
             }
 
             $newsSettings = [
@@ -95,15 +99,20 @@ class AdminBackgroundController extends Controller
                 if ($file->isValid()) {
                     $filename = 'portal_bg_' . time() . '.' . $file->getClientOriginalExtension();
                     $file->move(public_path('assets/img/backgrounds'), $filename);
-                    $portalImageUrl = asset('assets/img/backgrounds/' . $filename);
+                    $portalImageUrl = 'assets/img/backgrounds/' . $filename;
                 }
             } elseif ($request->filled('portal_preset_image')) {
                 $preset = $request->input('portal_preset_image');
-                $portalImageUrl = str_starts_with($preset, 'http') ? $preset : asset($preset);
+                $portalImageUrl = $preset;
             }
 
             if ($request->boolean('clear_portal_image')) {
                 $portalImageUrl = '';
+            }
+
+            // Normalize: If it's a local assets path, keep as clean relative path to avoid broken tunnel URLs
+            if (!empty($portalImageUrl) && preg_match('#assets/img/(portal|backgrounds)/[^"\']+#', $portalImageUrl, $m)) {
+                $portalImageUrl = $m[0];
             }
 
             $showButtons = $request->has('portal_form_submitted')

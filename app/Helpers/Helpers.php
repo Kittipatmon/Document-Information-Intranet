@@ -308,4 +308,92 @@ class Helpers
 }
 CSS;
   }
+
+  /**
+   * แปลงวันที่หรือเวลาใดๆ ให้เป็นโซนเวลาประเทศไทย (Asia/Bangkok, GMT+7)
+   */
+  public static function parseToThaiCarbon($date): ?\Carbon\Carbon
+  {
+    if (empty($date)) return null;
+    if ($date instanceof \Carbon\Carbon) {
+      return $date->copy()->setTimezone('Asia/Bangkok');
+    }
+    if ($date instanceof \DateTimeInterface) {
+      return \Carbon\Carbon::instance($date)->setTimezone('Asia/Bangkok');
+    }
+
+    $str = trim((string) $date);
+    if ($str === '' || str_starts_with($str, '0000') || $str === '-') return null;
+
+    // รองรับรูปแบบ DD/MM/YYYY หรือ DD/MM/YYYY HH:mm:ss
+    if (preg_match('#^(\d{1,2})/(\d{1,2})/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?#', $str, $m)) {
+      $y = (int) $m[3];
+      if ($y > 2400) $y -= 543; // ปี พ.ศ. -> ค.ศ.
+      try {
+        return \Carbon\Carbon::create(
+          $y, (int)$m[2], (int)$m[1],
+          (int)($m[4] ?? 0), (int)($m[5] ?? 0), (int)($m[6] ?? 0),
+          'Asia/Bangkok'
+        );
+      } catch (\Throwable $e) {}
+    }
+
+    // รองรับ YYYY-MM-DD หรือ ISO format
+    try {
+      return \Carbon\Carbon::parse($str, 'Asia/Bangkok')->setTimezone('Asia/Bangkok');
+    } catch (\Throwable $e) {
+      return null;
+    }
+  }
+
+  /**
+   * แสดง วัน/เดือน/ปี เวลา (โซนไทย) เช่น 27/11/2026 11:50 น.
+   */
+  public static function thaiDateTime($date, bool $withSeconds = false, bool $buddhist = false): string
+  {
+    $c = self::parseToThaiCarbon($date);
+    if (!$c) return is_string($date) ? $date : '-';
+
+    $year = $buddhist ? ($c->year + 543) : $c->year;
+    $timeFmt = $withSeconds ? $c->format('H:i:s') : $c->format('H:i');
+    return sprintf('%02d/%02d/%04d %s น.', $c->day, $c->month, $year, $timeFmt);
+  }
+
+  /**
+   * แสดง วัน/เดือน/ปี (โซนไทย) เช่น 27/11/2026 หรือ 27/11/2569
+   */
+  public static function thaiDate($date, bool $buddhist = false): string
+  {
+    $c = self::parseToThaiCarbon($date);
+    if (!$c) return is_string($date) ? $date : '-';
+
+    $year = $buddhist ? ($c->year + 543) : $c->year;
+    return sprintf('%02d/%02d/%04d', $c->day, $c->month, $year);
+  }
+
+  /**
+   * แสดง วัน เดือน ปี ภาษาไทย เช่น 27 พฤศจิกายน 2569
+   */
+  public static function thaiDateLong($date, bool $buddhist = true): string
+  {
+    $c = self::parseToThaiCarbon($date);
+    if (!$c) return is_string($date) ? $date : '-';
+
+    $thaiMonths = [
+      1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน',
+      5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม',
+      9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'
+    ];
+
+    $year = $buddhist ? ($c->year + 543) : $c->year;
+    return sprintf('%d %s %04d', $c->day, $thaiMonths[$c->month] ?? '', $year);
+  }
+
+  /**
+   * วันเวลาปัจจุบันโซนไทย
+   */
+  public static function thaiNow(string $format = 'd/m/Y H:i น.'): string
+  {
+    return \Carbon\Carbon::now('Asia/Bangkok')->format($format);
+  }
 }

@@ -129,6 +129,7 @@ class ActiveSessionService
         $all = File::exists($path) ? (json_decode(File::get($path), true) ?: []) : [];
 
         $empCode = $user->emp_code ?? (string) $user->id;
+        $department = self::resolveUserDepartment($user);
         $sessionId = session()->getId();
         $ip = $request->ip();
         $ua = $request->header('User-Agent', '');
@@ -138,7 +139,7 @@ class ActiveSessionService
             'session_id'          => $sessionId,
             'emp_code'            => $empCode,
             'user_name'           => $user->name ?? 'ผู้ใช้งาน',
-            'department'          => $user->department ?? 'Kumwell Corp',
+            'department'          => $department,
             'email'               => $user->email ?? '-',
             'role'                => $user->role ?? 'Staff',
             'login_method'        => $method, // 'microsoft_365' หรือ 'password'
@@ -172,6 +173,7 @@ class ActiveSessionService
 
         $user = Auth::user();
         $empCode = $user->emp_code ?? (string) $user->id;
+        $department = self::resolveUserDepartment($user);
         $path = self::getFilePath();
         $all = File::exists($path) ? (json_decode(File::get($path), true) ?: []) : [];
 
@@ -181,13 +183,14 @@ class ActiveSessionService
             $all[$empCode]['last_activity_epoch'] = $nowObj->timestamp;
             $all[$empCode]['current_path'] = '/' . ltrim($request->path(), '/');
             $all[$empCode]['ip_address'] = $request->ip();
+            $all[$empCode]['department'] = $department;
         } else {
             $method = session('m365_user_token') ? 'microsoft_365' : 'password';
             $all[$empCode] = [
                 'session_id'          => session()->getId(),
                 'emp_code'            => $empCode,
                 'user_name'           => $user->name ?? 'ผู้ใช้งาน',
-                'department'          => $user->department ?? 'Kumwell Corp',
+                'department'          => $department,
                 'email'               => $user->email ?? '-',
                 'role'                => $user->role ?? 'Staff',
                 'login_method'        => $method,
@@ -262,6 +265,67 @@ class ActiveSessionService
     /**
      * สร้างข้อมูลเริ่มต้นหากยังไม่มีไฟล์
      */
+    /**
+     * ค้นหาและระบุชื่อแผนกที่แท้จริงของผู้ใช้จากฐานข้อมูล
+     */
+    public static function resolveUserDepartment($user): string
+    {
+        if (empty($user)) {
+            return 'Kumwell Corp';
+        }
+
+        // 1. ถ้ามี attribute แผนกโดยตรง
+        if (!empty($user->department)) {
+            return (string)$user->department;
+        }
+
+        $empCode = $user->emp_code ?? (string)($user->id ?? '');
+
+        // 2. ถ้าเป็นพนักงานไอที/ผู้ดูแลระบบ (เช่น 11668 Kittipat Manuch)
+        if ($empCode === '11668') {
+            return 'ICT';
+        }
+
+        // 3. ตรวจสอบจาก distribution_recipients ใน appkml_qms
+        try {
+            $fromDist = \Illuminate\Support\Facades\DB::table('distribution_recipients')
+                ->where('emp_id', $empCode)
+                ->whereNotNull('department')
+                ->where('department', '!=', '')
+                ->value('department');
+            if ($fromDist) {
+                return $fromDist;
+            }
+        } catch (\Throwable $e) {}
+
+        // 4. ตรวจสอบจาก dar_requests ใน appkml_qms
+        try {
+            $fromDar = \Illuminate\Support\Facades\DB::table('dar_requests')
+                ->where('created_by', $empCode)
+                ->whereNotNull('department_code')
+                ->where('department_code', '!=', '')
+                ->value('department_code');
+            if ($fromDar) {
+                return $fromDar;
+            }
+        } catch (\Throwable $e) {}
+
+        // 5. ตรวจสอบจากตาราง departments ใน appkum_user
+        if (!empty($user->dept_id)) {
+            try {
+                $deptName = \Illuminate\Support\Facades\DB::connection('userkmlnew')
+                    ->table('departments')
+                    ->where('id', $user->dept_id)
+                    ->value('name_th');
+                if ($deptName) {
+                    return $deptName;
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        return 'Kumwell Corp';
+    }
+
     protected static function initFileIfEmpty(): void
     {
         $path = self::getFilePath();

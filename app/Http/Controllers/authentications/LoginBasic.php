@@ -60,11 +60,11 @@ class LoginBasic extends Controller
                 'email'          => '-',
                 'login_method'   => 'password',
                 'status'         => 'failed',
-                'failure_reason' => 'ไม่พบข้อมูลรหัสพนักงานในฐานข้อมูล',
+                'failure_reason' => 'รหัสพนักงาน หรือ รหัสผ่าน ผิดพลาด (ไม่พบรหัสพนักงาน)',
             ], $request);
 
             return back()
-                ->withErrors(['emp_code' => 'ไม่พบข้อมูลรหัสพนักงานนี้ในระบบ'])
+                ->withErrors(['emp_code' => 'รหัสพนักงาน หรือ รหัสผ่าน ผิดพลาด'])
                 ->withInput($request->only('emp_code'));
         }
 
@@ -96,11 +96,11 @@ class LoginBasic extends Controller
                 'email'          => $user->email ?? '-',
                 'login_method'   => 'password',
                 'status'         => 'failed',
-                'failure_reason' => 'รหัสผ่านไม่ถูกต้อง (Password mismatch)',
+                'failure_reason' => 'รหัสพนักงาน หรือ รหัสผ่าน ผิดพลาด (Password mismatch)',
             ], $request);
 
             return back()
-                ->withErrors(['password' => 'รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง'])
+                ->withErrors(['emp_code' => 'รหัสพนักงาน หรือ รหัสผ่าน ผิดพลาด'])
                 ->withInput($request->only('emp_code'));
         }
 

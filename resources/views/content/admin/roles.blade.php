@@ -3,62 +3,114 @@
 @section('title', 'จัดการ Role และสิทธิ์ - Document Information Intranet')
 
 @section('content')
-<!-- Page Header -->
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-  <div>
-    <h4 class="fw-bold mb-1 d-flex align-items-center">
-      <span class="badge bg-label-primary p-2 rounded-2 me-2">
-        <i class="ti tabler-shield-lock fs-4"></i>
+<!-- Header Card matching Calibration Archive design -->
+<div class="header-card mb-4" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.1rem 1.4rem; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h4 class="mb-1 d-flex align-items-center gap-2 page-main-title" style="font-size: 1.15rem; font-weight: 700; color: #2f2b3d; letter-spacing: -0.2px;">
+        <span class="avatar avatar-sm bg-danger rounded p-1 text-white d-inline-flex align-items-center justify-content-center">
+          <i class="ti tabler-shield-lock fs-5"></i>
+        </span>
+        <span>จัดการสิทธิ์การใช้งาน (Role &amp; Permissions)</span>
+      </h4>
+      <div class="page-sub-title text-muted" style="font-size: 0.78rem; color: #82868b; margin-left: 2.35rem;">
+        กำหนดระดับสิทธิ์การเข้าถึงระบบควบคุมเอกสารสารสนเทศ (Admin, Editor, Viewer) ตามมาตรฐาน ISO 9001 / IATF 16949
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="header-badge" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-size: 0.8rem; font-weight: 500; padding: 0.45rem 1rem; border-radius: 20px; display: inline-flex; align-items: center; gap: 0.35rem;">
+        <i class="ti tabler-shield fs-6"></i>
+        <span>3 ระดับสิทธิ์หลัก (RBAC)</span>
       </span>
-      จัดการสิทธิ์การใช้งาน (Role & Permissions)
-    </h4>
-    <p class="text-muted mb-0 small ps-1">
-      กำหนดระดับสิทธิ์การเข้าถึงระบบควบคุมเอกสารสารสนเทศ (Admin, Editor, Viewer) ตามมาตรฐาน ISO 9001 / IATF 16949
-    </p>
-  </div>
-  <div class="d-flex gap-2">
-    <a href="{{ route('admin-approvers') }}" class="btn btn-warning text-dark btn-sm d-flex align-items-center shadow-xs fw-semibold">
-      <i class="ti tabler-shield-check me-1"></i>กำหนดสิทธิ์ผู้อนุมัติ (Approver Authorities)
-    </a>
-    <a href="{{ url('/admin/users') }}" class="btn btn-outline-primary btn-sm d-flex align-items-center shadow-xs">
-      <i class="ti tabler-users me-1"></i>ไปที่จัดการผู้ใช้ (User List)
-    </a>
+      <a href="{{ route('admin-approvers') }}" class="btn btn-warning text-dark btn-sm d-flex align-items-center shadow-xs fw-semibold">
+        <i class="ti tabler-shield-check me-1"></i>กำหนดสิทธิ์ผู้อนุมัติ (Approvers)
+      </a>
+      <a href="{{ url('/admin/users') }}" class="btn btn-outline-primary btn-sm d-flex align-items-center shadow-xs">
+        <i class="ti tabler-users me-1"></i>ไปที่จัดการผู้ใช้ (User List)
+      </a>
+    </div>
   </div>
 </div>
 
-<!-- Role Summary Cards from appkml_qms.roles -->
-<div class="row g-4 mb-4">
-  @forelse($roles as $roleItem)
-    <div class="col-xl-4 col-md-6">
-      <div class="card border-0 shadow-sm h-100 role-card">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <span class="badge bg-label-{{ $roleItem->color ?? 'primary' }} rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center">
-              <i class="ti {{ $roleItem->icon ?? 'tabler-shield' }} me-1 fs-6"></i>{{ strtoupper($roleItem->slug ?? 'ROLE') }}
-            </span>
-            <span class="text-muted small fw-semibold">{{ $roleItem->user_roles_count ?? 0 }} ผู้ใช้งาน</span>
-          </div>
-          <h5 class="fw-bold mb-1 text-heading">{{ $roleItem->name }}</h5>
-          <p class="text-muted small mb-3" style="min-height: 42px;">
-            {{ $roleItem->description ?? 'กำหนดสิทธิ์การใช้งานระบบ Document Information Intranet ตามมาตรฐานสากล' }}
-          </p>
+<!-- Clean & Compact System Roles Explanation (แสดงจำนวนผู้ใช้งานด้านขวา และเว้นระยะไอคอนสวยงาม) -->
+@php
+  $roleCountMap = $roles->keyBy('slug');
+  $adminCount = $roleCountMap['admin']->user_roles_count ?? 0;
+  $editorCount = $roleCountMap['editor']->user_roles_count ?? 0;
+  $viewerCount = $roleCountMap['viewer']->user_roles_count ?? 0;
+@endphp
+<div class="card border-0 shadow-sm mb-4 bg-white">
+  <div class="card-body p-3.5">
+    <div class="row g-3 align-items-stretch">
 
-          <div class="d-flex align-items-center justify-content-between pt-2 border-top">
-            <span class="badge bg-label-secondary small text-xs">
-              <i class="ti tabler-database me-1"></i>appkml_qms.roles
+      <!-- 1. Admin -->
+      <div class="col-md-4">
+        <div class="d-flex align-items-center justify-content-between p-3 rounded-3 h-100" style="background-color: #fff8f8; border: 1px solid #fecaca;">
+          <div class="d-flex align-items-start gap-3 me-2">
+            <span class="badge bg-danger p-2 rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center shadow-xs" style="width: 38px; height: 38px;">
+              <i class="ti tabler-shield-lock text-white fs-4"></i>
             </span>
-            <a href="{{ route('admin-users') }}?role={{ $roleItem->id }}" class="btn btn-label-{{ $roleItem->color ?? 'primary' }} btn-sm px-3">
-              <i class="ti tabler-users me-1"></i>ดูผู้ใช้ในสิทธิ์นี้
-            </a>
+            <div>
+              <div class="fw-bold text-danger mb-0.5" style="font-size: 0.88rem;">Admin (ผู้ดูแลระบบ)</div>
+              <div class="text-muted" style="font-size: 0.74rem; line-height: 1.4;">
+                มีสิทธิ์เต็มทุกส่วน จัดการผู้ใช้งาน กำหนดสิทธิ์ และตั้งค่าระบบทั้งหมด
+              </div>
+            </div>
+          </div>
+          <div class="flex-shrink-0 text-end ps-2">
+            <span class="badge bg-white text-danger border border-danger-subtle rounded-pill px-3 py-1.5 fw-bold shadow-xs d-inline-flex align-items-center" style="font-size: 0.75rem;">
+              <i class="ti tabler-users me-1 fs-6"></i>{{ $adminCount }} ผู้ใช้
+            </span>
           </div>
         </div>
       </div>
+
+      <!-- 2. Editor -->
+      <div class="col-md-4">
+        <div class="d-flex align-items-center justify-content-between p-3 rounded-3 h-100" style="background-color: #f0fdfa; border: 1px solid #99f6e4;">
+          <div class="d-flex align-items-start gap-3 me-2">
+            <span class="badge bg-info p-2 rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center shadow-xs" style="width: 38px; height: 38px;">
+              <i class="ti tabler-edit text-white fs-4"></i>
+            </span>
+            <div>
+              <div class="fw-bold text-info mb-0.5" style="font-size: 0.88rem;">Editor (ผู้จัดทำเอกสาร)</div>
+              <div class="text-muted" style="font-size: 0.74rem; line-height: 1.4;">
+                ยื่นคำขอขึ้นทะเบียนใหม่ (DAR), แก้ไขเอกสาร, และดาวน์โหลดไฟล์ต้นฉบับ
+              </div>
+            </div>
+          </div>
+          <div class="flex-shrink-0 text-end ps-2">
+            <span class="badge bg-white text-info border border-info-subtle rounded-pill px-3 py-1.5 fw-bold shadow-xs d-inline-flex align-items-center" style="font-size: 0.75rem;">
+              <i class="ti tabler-users me-1 fs-6"></i>{{ $editorCount }} ผู้ใช้
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Viewer -->
+      <div class="col-md-4">
+        <div class="d-flex align-items-center justify-content-between p-3 rounded-3 h-100" style="background-color: #f0fdf4; border: 1px solid #bbf7d0;">
+          <div class="d-flex align-items-start gap-3 me-2">
+            <span class="badge bg-success p-2 rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center shadow-xs" style="width: 38px; height: 38px;">
+              <i class="ti tabler-eye text-white fs-4"></i>
+            </span>
+            <div>
+              <div class="fw-bold text-success mb-0.5" style="font-size: 0.88rem;">Viewer (ผู้เข้าชม/อ่านเอกสาร)</div>
+              <div class="text-muted" style="font-size: 0.74rem; line-height: 1.4;">
+                สืบค้น/เปิดดูเอกสารบังคับใช้, โหลดสำเนา PDF และลงนามรับทราบ
+              </div>
+            </div>
+          </div>
+          <div class="flex-shrink-0 text-end ps-2">
+            <span class="badge bg-white text-success border border-success-subtle rounded-pill px-3 py-1.5 fw-bold shadow-xs d-inline-flex align-items-center" style="font-size: 0.75rem;">
+              <i class="ti tabler-users me-1 fs-6"></i>{{ $viewerCount }} ผู้ใช้
+            </span>
+          </div>
+        </div>
+      </div>
+
     </div>
-  @empty
-    <div class="col-12">
-      <div class="alert alert-info mb-0">ยังไม่มีข้อมูล Role ในตาราง roles (appkml_qms)</div>
-    </div>
-  @endforelse
+  </div>
 </div>
 
 <!-- Permissions Matrix Table -->

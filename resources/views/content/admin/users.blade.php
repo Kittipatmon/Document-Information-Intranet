@@ -89,33 +89,149 @@
 @endsection
 
 @section('content')
-<!-- Page Header -->
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-  <div>
-    <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
-      <span class="badge bg-label-primary p-2 rounded-2">
-        <i class="ti tabler-users fs-3"></i>
+<!-- Header Card matching Calibration Archive design -->
+<div class="header-card mb-4" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.1rem 1.4rem; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h4 class="mb-1 d-flex align-items-center gap-2 page-main-title" style="font-size: 1.15rem; font-weight: 700; color: #2f2b3d; letter-spacing: -0.2px;">
+        <span class="avatar avatar-sm bg-primary rounded p-1 text-white d-inline-flex align-items-center justify-content-center">
+          <i class="ti tabler-users fs-5"></i>
+        </span>
+        <span>จัดการข้อมูลผู้ใช้และกำหนดสิทธิ์ (User &amp; Role Management)</span>
+      </h4>
+      <div class="page-sub-title text-muted" style="font-size: 0.78rem; color: #82868b; margin-left: 2.35rem;">
+        กำหนดระดับสิทธิ์การเข้าถึงระบบควบคุมเอกสารสารสนเทศและระบบบริหารคุณภาพองค์กร (Admin, Editor, Viewer)
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="header-badge" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; font-size: 0.8rem; font-weight: 500; padding: 0.45rem 1rem; border-radius: 20px; display: inline-flex; align-items: center; gap: 0.35rem;">
+        <i class="ti tabler-users fs-6"></i>
+        <span>ผู้ใช้งานทั้งหมด {{ number_format(count($users ?? [])) }} คน</span>
       </span>
-      <span>จัดการข้อมูลผู้ใช้ (User Management)</span>
-    </h4>
-    <p class="text-muted mb-0 small ps-1">
-      ดึงข้อมูลผู้ใช้จาก <strong class="text-primary"><i class="ti tabler-database me-1"></i>appkum_user (employees)</strong> 
-      &bull; กำหนดสิทธิ์ผู้ใช้งานผ่านตาราง <strong class="text-success"><i class="ti tabler-shield-lock me-1"></i>roles (appkml_qms)</strong>
-    </p>
+      <button class="btn btn-outline-primary btn-sm d-flex align-items-center shadow-xs" type="button" data-bs-toggle="collapse" data-bs-target="#matrixInfoCollapse">
+        <i class="ti tabler-checklist me-1"></i>ดูตารางสิทธิ์ (Matrix)
+      </button>
+      <a href="{{ route('admin-approvers') }}" class="btn btn-warning text-dark btn-sm d-flex align-items-center shadow-xs fw-semibold">
+        <i class="ti tabler-shield-check me-1"></i>กำหนดสิทธิ์ผู้อนุมัติ
+      </a>
+    </div>
   </div>
-  <div class="d-flex gap-2">
-    <button type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center shadow-xs" onclick="window.print()">
-      <i class="ti tabler-printer me-1"></i>พิมพ์รายงาน
-    </button>
-    <button type="button" class="btn btn-outline-primary btn-sm d-flex align-items-center shadow-xs" onclick="exportUserData()">
-      <i class="ti tabler-download me-1"></i>ส่งออก CSV
-    </button>
-    <a href="{{ route('admin-approvers') }}" class="btn btn-warning text-dark btn-sm d-flex align-items-center shadow-xs fw-semibold">
-      <i class="ti tabler-shield-check me-1"></i>กำหนดสิทธิ์ผู้อนุมัติ (Approvers)
-    </a>
-    <a href="{{ route('admin-roles') }}" class="btn btn-primary btn-sm d-flex align-items-center shadow-xs" style="background-color: #7367f0; border-color: #7367f0;">
-      <i class="ti tabler-shield-lock me-1"></i>กำหนดสิทธิ์ Role &amp; Matrix
-    </a>
+</div>
+
+<!-- Collapsible Permission Matrix Overview (ตามตารางรูปภาพที่ส่งมา) -->
+<div class="collapse mb-4" id="matrixInfoCollapse">
+  <div class="card border-0 shadow-sm overflow-hidden">
+    <div class="card-header bg-light py-2.5 px-4 d-flex justify-content-between align-items-center border-bottom">
+      <h6 class="mb-0 fw-bold d-flex align-items-center text-dark">
+        <i class="ti tabler-checklist me-2 text-primary"></i>สรุปสิทธิ์การใช้งานแต่ละระดับ (Permission Matrix Overview)
+      </h6>
+      <button type="button" class="btn-close btn-sm" data-bs-toggle="collapse" data-bs-target="#matrixInfoCollapse"></button>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 0.8rem;">
+        <thead class="table-light text-center">
+          <tr>
+            <th class="text-start ps-3 py-2" style="width: 52%;">ฟังก์ชันและโมดูลการทำงาน (PERMISSION / MODULE)</th>
+            <th style="width: 16%;" class="text-danger fw-bold"><i class="ti tabler-shield-lock me-1"></i>ADMIN</th>
+            <th style="width: 16%;" class="text-info fw-bold"><i class="ti tabler-edit me-1"></i>EDITOR</th>
+            <th style="width: 16%;" class="text-success fw-bold"><i class="ti tabler-eye me-1"></i>VIEWER</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="table-secondary bg-opacity-25 fw-bold text-primary">
+            <td colspan="4" class="ps-3 py-1.5"><i class="ti tabler-folder me-1"></i>1. ศูนย์ควบคุมเอกสาร (DOCUMENT CENTER)</td>
+          </tr>
+          <tr>
+            <td class="ps-3">
+              <span class="fw-semibold">เปิดดูเอกสารที่มีผลบังคับใช้ (Effective Documents)</span>
+              <div class="text-muted" style="font-size: 0.72rem;">ค้นหาและเปิดดูเอกสาร QM, SOP, WI, Form ที่มีผลบังคับใช้อยู่</div>
+            </td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+          </tr>
+          <tr>
+            <td class="ps-3">
+              <span class="fw-semibold">ดาวน์โหลดไฟล์แนบต้นฉบับ (Original File Download)</span>
+              <div class="text-muted" style="font-size: 0.72rem;">ดาวน์โหลดไฟล์ Word / Excel ต้นฉบับเพื่อนำไปแก้ไข</div>
+            </td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-danger fs-5"><i class="ti tabler-circle-x"></i></td>
+          </tr>
+          <tr>
+            <td class="ps-3">
+              <span class="fw-semibold">ดาวน์โหลด PDF ลายน้ำสำเนาควบคุม (Controlled Copy PDF)</span>
+              <div class="text-muted" style="font-size: 0.72rem;">ดาวน์โหลดไฟล์ PDF ที่ประทับลายน้ำวันที่และชื่อผู้อ่านอัตโนมัติ</div>
+            </td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+          </tr>
+
+          <tr class="table-secondary bg-opacity-25 fw-bold text-primary">
+            <td colspan="4" class="ps-3 py-1.5"><i class="ti tabler-file-plus me-1"></i>2. การร้องขอจัดทำ/แก้ไข/ยกเลิก (DAR REQUEST)</td>
+          </tr>
+          <tr>
+            <td class="ps-3">
+              <span class="fw-semibold">สร้างคำขอ DAR (Create New DAR)</span>
+              <div class="text-muted" style="font-size: 0.72rem;">ยื่นขอบันทึกขึ้นทะเบียนเอกสารใหม่ ปรับปรุงฉบับ หรือขอยกเลิกเอกสาร</div>
+            </td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-danger fs-5"><i class="ti tabler-circle-x"></i></td>
+          </tr>
+
+          <tr class="table-secondary bg-opacity-25 fw-bold text-primary">
+            <td colspan="4" class="ps-3 py-1.5"><i class="ti tabler-clipboard-check me-1"></i>3. ศูนย์การอนุมัติเอกสาร (APPROVAL CENTER)</td>
+          </tr>
+          <tr>
+            <td class="ps-3">
+              <span class="fw-semibold">ทบทวนและลงนามอนุมัติ (Approve / Reject / Return)</span>
+              <div class="text-muted" style="font-size: 0.72rem;">ตรวจสอบเนื้อหา อนุมัติเอกสาร หรือตีกลับให้ผู้จัดทำแก้ไข</div>
+            </td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-danger fs-5"><i class="ti tabler-circle-x"></i></td>
+          </tr>
+
+          <tr class="table-secondary bg-opacity-25 fw-bold text-primary">
+            <td colspan="4" class="ps-3 py-1.5"><i class="ti tabler-send me-1"></i>4. การแจกจ่ายและรับทราบ (DISTRIBUTION)</td>
+          </tr>
+          <tr>
+            <td class="ps-3">
+              <span class="fw-semibold">ลงนามรับทราบเอกสารใหม่ (Sign Acknowledgment)</span>
+              <div class="text-muted" style="font-size: 0.72rem;">กดยืนยันการอ่านและรับทราบเอกสารที่แจกจ่ายมายังตนเองหรือแผนก</div>
+            </td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+          </tr>
+
+          <tr class="table-secondary bg-opacity-25 fw-bold text-primary">
+            <td colspan="4" class="ps-3 py-1.5"><i class="ti tabler-settings me-1"></i>5. การบริหารระบบและบันทึกประวัติ (ADMINISTRATION &amp; AUDIT)</td>
+          </tr>
+          <tr>
+            <td class="ps-3">
+              <span class="fw-semibold">จัดการสิทธิ์ผู้ใช้งาน (Assign User Roles)</span>
+              <div class="text-muted" style="font-size: 0.72rem;">กำหนดบทบาทผู้ใช้งานเป็น Admin, Editor หรือ Viewer</div>
+            </td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-danger fs-5"><i class="ti tabler-circle-x"></i></td>
+            <td class="text-center text-danger fs-5"><i class="ti tabler-circle-x"></i></td>
+          </tr>
+          <tr>
+            <td class="ps-3">
+              <span class="fw-semibold">ดู Audit Trail &amp; บันทึกประวัติ (History Log)</span>
+              <div class="text-muted" style="font-size: 0.72rem;">ตรวจสอบประวัติการใช้งานทุกการกระทำในระบบ</div>
+            </td>
+            <td class="text-center text-success fs-5"><i class="ti tabler-circle-check"></i></td>
+            <td class="text-center text-danger fs-5"><i class="ti tabler-circle-x"></i></td>
+            <td class="text-center text-danger fs-5"><i class="ti tabler-circle-x"></i></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -320,13 +436,11 @@
     <table class="table users-table table-hover align-middle mb-0" id="usersTable" style="width: 100%;">
       <thead>
         <tr>
-          <th style="width: 22%;">ผู้ใช้งาน (USER)</th>
-          <th style="width: 17%;">อีเมล (EMAIL)</th>
-          <th style="width: 14%;">สิทธิ์ระบบ (SYSTEM ROLE)</th>
-          <th style="width: 14%;">แผนก (DEPARTMENT)</th>
-          <th style="width: 18%;">สิทธิ์การอนุมัติ (APPROVAL)</th>
-          <th class="text-center" style="width: 8%;">สถานะ</th>
-          <th class="text-center no-print" style="width: 7%;">จัดการ</th>
+          <th style="width: 28%;">ผู้ใช้งาน (USER)</th>
+          <th style="width: 22%;">อีเมล (EMAIL)</th>
+          <th style="width: 20%;">แผนก (DEPARTMENT)</th>
+          <th class="text-center" style="width: 18%;">สิทธิ์ระบบ (SYSTEM ROLE)</th>
+          <th class="text-center" style="width: 12%;">สถานะ</th>
         </tr>
       </thead>
       <tbody class="border-top-0">
@@ -334,7 +448,7 @@
           @php
             $assignedRole = $userRoles[$user->id] ?? null;
             $currentRoleSlug = $assignedRole ? $assignedRole->role->slug : ($user->role === 'admin' ? 'admin' : 'viewer');
-            $currentRoleName = $assignedRole ? $assignedRole->role->name : ($user->role === 'admin' ? 'Admin (ผู้ดูแลระบบ)' : 'Viewer (ผู้เข้าชม/อ่าน)');
+            $currentRoleName = $assignedRole ? $assignedRole->role->name : ($user->role === 'admin' ? 'Admin' : 'Viewer');
             $currentRoleColor = $assignedRole ? $assignedRole->role->color : ($user->role === 'admin' ? 'danger' : 'success');
             $currentRoleIcon = $assignedRole ? $assignedRole->role->icon : ($user->role === 'admin' ? 'ti tabler-shield-lock' : 'ti tabler-eye');
             
@@ -362,7 +476,7 @@
             $initialsColor = $initialsColors[$colorIdx];
           @endphp
 
-          <tr class="user-row" id="user-row-{{ $user->id }}" style="height: 62px;"
+          <tr class="user-row" id="user-row-{{ $user->id }}" style="height: 64px;"
               data-id="{{ $user->id }}"
               data-role="{{ strtolower($currentRoleSlug) }}"
               data-plan="{{ strtolower($deptName) }}"
@@ -383,13 +497,12 @@
                   </div>
                 @endif
                 <div class="d-flex flex-column lh-sm">
-                  <a href="javascript:void(0);" class="fw-semibold text-heading mb-0 user-name-link"
-                     style="font-size: 0.9rem; text-decoration: none;">
+                  <span class="fw-bold text-heading mb-0 user-name-link" style="font-size: 0.9rem;">
                     {{ $user->name }}
-                  </a>
-                  <small class="text-muted user-handle" style="font-size: 0.8rem;">
+                  </span>
+                  <small class="text-muted user-handle mt-0.5" style="font-size: 0.78rem;">
                     @if($user->emp_code)
-                      <span class="badge bg-label-secondary font-monospace px-1 py-0" style="font-size: 0.7rem;">{{ $user->emp_code }}</span>
+                      <span class="badge bg-label-secondary font-monospace px-1 py-0" style="font-size: 0.68rem;">{{ $user->emp_code }}</span>
                     @endif
                     @if($user->username)
                       <span class="ms-1">@ {{ $user->username }}</span>
@@ -406,65 +519,31 @@
               </span>
             </td>
 
-            <!-- Col 3: Role Badge (จาก Database: appkml_qms) -->
+            <!-- Col 3: Plan / Department (จาก appkum_user) -->
             <td>
-              <div class="user-role-container" id="role-container-{{ $user->id }}">
-                <span class="badge bg-label-{{ $currentRoleColor }} rounded-pill px-3 py-1.5 d-inline-flex align-items-center">
-                  <i class="{{ $currentRoleIcon }} me-1 fs-6"></i>
-                  <span class="user-role fw-semibold">{{ $currentRoleName }}</span>
-                </span>
-              </div>
-            </td>
-
-            <!-- Col 4: Plan / Department (จาก appkum_user) -->
-            <td>
-              <span class="fw-semibold text-heading user-plan text-truncate d-inline-block" style="font-size: 0.875rem; max-width: 180px;" title="{{ $deptName }}">
+              <span class="fw-semibold text-heading user-plan text-truncate d-inline-block" style="font-size: 0.875rem; max-width: 220px;" title="{{ $deptName }}">
                 {{ $deptName }}
               </span>
             </td>
 
-            <!-- Col 5: สิทธิ์การอนุมัติ (Approval Authority จาก approval_authorities) -->
-            <td>
-              @php
-                $userApprovals = $approvalAuthoritiesMap[$user->id] ?? collect();
-              @endphp
-              @if($userApprovals->isNotEmpty())
-                <div class="d-flex flex-column gap-1">
-                  @foreach($userApprovals as $authItem)
-                    <span class="badge {{ $authItem->step_config['badge_class'] }} px-2 py-0.5 d-inline-flex align-items-center gap-1 font-monospace" style="font-size: 0.7rem;" title="{{ $authItem->step_config['desc'] }} (ขอบเขต: {{ $authItem->department_scope_display }})">
-                      <i class="{{ $authItem->step_config['icon'] }}"></i>
-                      <span>{{ $authItem->step_config['name'] }}</span>
-                    </span>
-                  @endforeach
-                </div>
-              @else
-                <span class="text-muted small opacity-75" style="font-size: 0.74rem;">- ไม่มีสิทธิ์อนุมัติ -</span>
-              @endif
-            </td>
-
-            <!-- Col 6: Status -->
+            <!-- Col 4: สิทธิ์ระบบ (คลิกเลือกเปลี่ยนได้ทันที ใช้งานง่ายสุดๆ) -->
             <td class="text-center">
-              <span class="badge {{ $statusBadge }} rounded-pill px-2.5 py-1 text-capitalize d-inline-flex align-items-center"
-                    style="font-size: 0.75rem; font-weight: 500;">
-                <i class="ti tabler-circle-filled me-1 {{ $statusDot }}" style="font-size: 6px;"></i>{{ $statusLabel }}
-              </span>
-            </td>
-
-            <!-- Col 7: Actions: กำหนดสิทธิ์ Role (appkml_qms) -->
-            <td class="text-center no-print">
-              <div class="dropdown">
-                <button type="button" class="btn btn-sm btn-icon btn-text-secondary rounded-pill dropdown-toggle hide-arrow action-dot-btn"
-                        data-bs-toggle="dropdown" aria-expanded="false" title="กำหนดสิทธิ์ (Assign Role)"
-                        style="width: 32px; height: 32px;">
-                  <i class="ti tabler-dots-vertical fs-5 text-muted"></i>
+              <div class="dropdown d-inline-block">
+                <button type="button" 
+                        class="btn btn-sm btn-label-{{ $currentRoleColor }} rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5 shadow-xs border-0 dropdown-toggle"
+                        data-bs-toggle="dropdown" 
+                        aria-expanded="false" 
+                        id="role-btn-{{ $user->id }}"
+                        title="คลิกเพื่อเปลี่ยนสิทธิ์ระบบ">
+                  <i class="{{ $currentRoleIcon }} fs-6"></i>
+                  <span class="role-text">{{ $currentRoleName }}</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow border-0 py-2 user-role-dropdown" 
                     id="dropdown-menu-{{ $user->id }}"
-                    style="min-width: 240px; border-radius: 8px;">
+                    style="min-width: 220px; border-radius: 10px;">
                   
-                  <li class="dropdown-header text-uppercase small text-muted py-1 px-3 fw-bold d-flex justify-content-between align-items-center" style="font-size: 0.72rem; letter-spacing: 0.5px;">
-                    <span><i class="ti tabler-shield-lock me-1 text-primary"></i>สิทธิ์ระบบ (SYSTEM ROLE)</span>
-                    <span class="badge bg-label-dark font-monospace" style="font-size: 0.65rem;">appkml_qms</span>
+                  <li class="dropdown-header text-uppercase small text-muted py-1.5 px-3 fw-bold d-flex align-items-center gap-1" style="font-size: 0.7rem; letter-spacing: 0.5px;">
+                    <i class="ti tabler-shield text-primary"></i>เลือกสิทธิ์ระบบ (SYSTEM ROLE)
                   </li>
                   
                   @foreach($roles as $roleItem)
@@ -472,7 +551,7 @@
                       $isActive = ($currentRoleSlug === $roleItem->slug);
                     @endphp
                     <li>
-                      <a class="dropdown-item py-2 px-3 d-flex align-items-center justify-content-between role-item {{ $isActive ? 'active-role' : '' }}"
+                      <a class="dropdown-item py-2 px-3 d-flex align-items-center justify-content-between role-item {{ $isActive ? 'active-role bg-light' : '' }}"
                          href="javascript:void(0);" 
                          data-user-id="{{ $user->id }}"
                          data-role-id="{{ $roleItem->id }}"
@@ -486,29 +565,25 @@
                           <span class="badge bg-label-{{ $roleItem->color }} p-1 rounded-circle me-2">
                             <i class="{{ $roleItem->icon }} fs-6"></i>
                           </span>
-                          <span class="fw-medium small">{{ $roleItem->name }}</span>
+                          <span class="fw-semibold small text-dark">{{ $roleItem->name }}</span>
                         </span>
 
                         <i class="ti tabler-check text-primary role-check {{ $isActive ? '' : 'd-none' }}"></i>
                       </a>
                     </li>
                   @endforeach
-
-                  <li class="dropdown-divider my-1"></li>
-                  <li>
-                    <a class="dropdown-item py-2 px-3 text-warning fw-semibold d-flex align-items-center justify-content-between"
-                       href="{{ route('admin-approvers') }}?q={{ urlencode($user->emp_code ?? $user->name) }}">
-                      <span class="d-flex align-items-center">
-                        <i class="ti tabler-shield-check me-2 fs-5"></i>
-                        <span>จัดการสิทธิ์อนุมัติ (Approval)</span>
-                      </span>
-                      <i class="ti tabler-arrow-right fs-6"></i>
-                    </a>
-                  </li>
-
                 </ul>
               </div>
             </td>
+
+            <!-- Col 5: Status -->
+            <td class="text-center">
+              <span class="badge {{ $statusBadge }} rounded-pill px-2.5 py-1 text-capitalize d-inline-flex align-items-center"
+                    style="font-size: 0.75rem; font-weight: 500;">
+                <i class="ti tabler-circle-filled me-1 {{ $statusDot }}" style="font-size: 6px;"></i>{{ $statusLabel }}
+              </span>
+            </td>
+
           </tr>
         @endforeach
       </tbody>
@@ -551,12 +626,11 @@ $(document).ready(function() {
     ],
     order: [[0, 'asc']],
     columnDefs: [
-      { targets: 0, width: '26%' },
+      { targets: 0, width: '28%' },
       { targets: 1, width: '22%' },
-      { targets: 2, width: '18%' },
-      { targets: 3, width: '16%' },
-      { targets: 4, width: '10%', className: 'text-center' },
-      { targets: 5, width: '8%', className: 'text-center no-print', orderable: false, searchable: false }
+      { targets: 2, width: '20%' },
+      { targets: 3, width: '18%', className: 'text-center' },
+      { targets: 4, width: '12%', className: 'text-center' }
     ],
     language: {
       search: "ค้นหาด่วน:",
@@ -658,6 +732,7 @@ function resetFilters() {
 function assignRoleAjax(userId, roleId, roleName, roleSlug, roleColor, roleIcon, element) {
   const row = $(`#user-row-${userId}`);
   const userName = row.find('.user-name-link').text().trim() || 'ผู้ใช้';
+  const roleBtn = $(`#role-btn-${userId}`);
 
   // CSRF token
   const token = '{{ csrf_token() }}';
@@ -673,32 +748,34 @@ function assignRoleAjax(userId, roleId, roleName, roleSlug, roleColor, roleIcon,
     dataType: 'json',
     beforeSend: function() {
       // Visual feedback loading
-      $(`#role-container-${userId}`).css('opacity', '0.5');
+      if (roleBtn.length) roleBtn.css('opacity', '0.5');
     },
     success: function(response) {
-      $(`#role-container-${userId}`).css('opacity', '1');
+      if (roleBtn.length) roleBtn.css('opacity', '1');
 
       // 1. Update data-role attribute on row
       row.attr('data-role', roleSlug.toLowerCase());
 
-      // 2. Update Role badge in row
-      $(`#role-container-${userId}`).html(`
-        <span class="badge bg-label-${roleColor} rounded-pill px-3 py-1.5 d-inline-flex align-items-center">
-          <i class="${roleIcon} me-1 fs-6"></i>
-          <span class="user-role fw-semibold">${roleName}</span>
-        </span>
-      `);
+      // 2. Update Role button styling and text
+      if (roleBtn.length) {
+        roleBtn.removeClass('btn-label-danger btn-label-info btn-label-success btn-label-primary btn-label-warning')
+               .addClass(`btn-label-${roleColor}`);
+        roleBtn.html(`
+          <i class="${roleIcon} fs-6"></i>
+          <span class="role-text">${roleName}</span>
+        `);
+      }
 
       // 3. Update dropdown checkmark and active state
       const menu = $(`#dropdown-menu-${userId}`);
-      menu.find('.role-item').removeClass('active-role');
+      menu.find('.role-item').removeClass('active-role bg-light');
       menu.find('.role-check').addClass('d-none');
 
-      $(element).addClass('active-role');
+      $(element).addClass('active-role bg-light');
       $(element).find('.role-check').removeClass('d-none');
 
       // 4. Show success toast notification
-      showRoleToast(`กำหนดสิทธิ์ใน Database <strong>appkml_qms</strong> ให้คุณ <strong>${userName}</strong> เป็น <strong>${roleName}</strong> เรียบร้อยแล้ว`);
+      showRoleToast(`กำหนดสิทธิ์ให้ <strong>${userName}</strong> เป็น <strong>${roleName}</strong> เรียบร้อยแล้ว`);
 
       // 5. Redraw DataTables to maintain active filters
       if (usersTableInstance) {
@@ -706,7 +783,7 @@ function assignRoleAjax(userId, roleId, roleName, roleSlug, roleColor, roleIcon,
       }
     },
     error: function(xhr) {
-      $(`#role-container-${userId}`).css('opacity', '1');
+      if (roleBtn.length) roleBtn.css('opacity', '1');
       alert('เกิดข้อผิดพลาดในการบันทึกสิทธิ์ กรุณาลองใหม่อีกครั้ง');
     }
   });

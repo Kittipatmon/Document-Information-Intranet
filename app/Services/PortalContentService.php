@@ -428,7 +428,15 @@ class PortalContentService
         if (File::exists($this->backgroundFilePath)) {
             $data = json_decode(File::get($this->backgroundFilePath), true);
             if (is_array($data) && !empty($data['news_hero'])) {
-                return array_replace_recursive($this->getDefaultBackgrounds(), $data);
+                $merged = array_replace_recursive($this->getDefaultBackgrounds(), $data);
+                // Sanitize any stale tunnel domains for local assets
+                if (!empty($merged['portal_hero']['image_url']) && preg_match('#assets/img/(portal|backgrounds)/[^"\']+#', $merged['portal_hero']['image_url'], $m)) {
+                    $merged['portal_hero']['image_url'] = $m[0];
+                }
+                if (!empty($merged['news_hero']['image_url']) && preg_match('#assets/img/(portal|backgrounds)/[^"\']+#', $merged['news_hero']['image_url'], $m)) {
+                    $merged['news_hero']['image_url'] = $m[0];
+                }
+                return $merged;
             }
         }
         return $this->getDefaultBackgrounds();

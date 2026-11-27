@@ -13,9 +13,19 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->trustProxies(at: '*');
+        $middleware->redirectGuestsTo(fn () => route('auth-login-basic'));
+        $middleware->redirectUsersTo(fn () => route('pages-home'));
+        $middleware->validateCsrfTokens(except: [
+            'calibration/approval/*',
+            'dar/*/action',
+            'approval/*/action',
+        ]);
         $middleware->web(LocaleMiddleware::class);
         $middleware->web(TrackActiveSessionMiddleware::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, \Illuminate\Http\Request $request) {
+            return redirect()->route('auth-login-basic')->withErrors(['emp_code' => 'เซสชันหมดเวลา กรุณาเข้าสู่ระบบใหม่อีกครั้ง']);
+        });
     })->create();

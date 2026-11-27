@@ -508,15 +508,21 @@
 
               <!-- วันเวลาที่ยื่นคำขอ -->
               <div class="col-md-6">
-                <label class="cal-form-label">วันเวลาที่ยื่นคำขอ</label>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="cal-form-label mb-0">วันเวลาที่ยื่นคำขอ</label>
+                  <span class="badge bg-label-success" style="font-size: 0.72rem; padding: 2px 6px;">
+                    <i class="ti tabler-bolt me-0.5"></i>เวลาปัจจุบัน (Live)
+                  </span>
+                </div>
                 <div class="input-group">
                   <span class="input-group-text bg-light text-muted border-end-0">
                     <i class="ti tabler-calendar-time"></i>
                   </span>
-                  <input type="text" class="form-control cal-input border-start-0 text-secondary bg-white" 
+                  <input type="text" class="form-control cal-input border-start-0 text-dark fw-medium bg-light" 
+                    id="auto_submission_datetime" name="submitted_at"
                     value="{{ now()->format('d/m/Y H:i น.') }}" readonly>
                 </div>
-                <div class="cal-hint">ระบบบันทึกเวลามาตรฐานเซิร์ฟเวอร์</div>
+                <div class="cal-hint text-muted"><i class="ti tabler-clock me-1 text-primary"></i>ระบบอัปเดตวันและเวลาปัจจุบันให้อัตโนมัติแบบ Real-time</div>
               </div>
             </div>
           </div>
@@ -772,5 +778,27 @@
       window.location.href = "{{ $isFromFront ? url('/') : route('calibration-approval') }}";
     });
   }
+
+  // อัปเดตวันเวลาที่ยื่นคำขออัตโนมัติแบบ Real-time
+  (function initLiveSubmissionClock() {
+    function formatNow() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const day = pad(d.getDate());
+      const month = pad(d.getMonth() + 1);
+      const year = d.getFullYear() + 543; // ปี พ.ศ.
+      const hours = pad(d.getHours());
+      const minutes = pad(d.getMinutes());
+      return `${day}/${month}/${year} ${hours}:${minutes} น.`;
+    }
+
+    const timeInput = document.getElementById('auto_submission_datetime');
+    if (timeInput) {
+      timeInput.value = formatNow();
+      setInterval(() => {
+        timeInput.value = formatNow();
+      }, 30000); // อัปเดตทุก 30 วินาที
+    }
+  })();
 </script>
 @endsection

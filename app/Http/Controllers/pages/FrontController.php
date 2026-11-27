@@ -416,18 +416,39 @@ class FrontController extends Controller
                         $resolvedRelPath = '';
 
                         if (!empty($rawUrl)) {
-                            $resolvedPdfUrl = str_starts_with($rawUrl, 'http://') || str_starts_with($rawUrl, 'https://')
-                                ? $rawUrl
-                                : asset(ltrim($rawUrl, '/'));
-                            $resolvedRelPath = ltrim(parse_url($rawUrl, PHP_URL_PATH) ?: $rawUrl, '/');
-                            $hasRealPdf = true;
-                            if (str_contains($rawUrl, 'uploads/dar_files')) {
+                            $parsedPath = parse_url($rawUrl, PHP_URL_PATH) ?: $rawUrl;
+                            $resolvedRelPath = ltrim($parsedPath, '/');
+                            if (file_exists(public_path($resolvedRelPath))) {
+                                $resolvedPdfUrl = asset($resolvedRelPath);
+                                $hasRealPdf = true;
+                            } elseif (file_exists(storage_path('app/public/' . basename($resolvedRelPath)))) {
+                                $resolvedPdfUrl = asset('storage/' . basename($resolvedRelPath));
+                                $hasRealPdf = true;
+                            } elseif (str_starts_with($rawUrl, 'http://') || str_starts_with($rawUrl, 'https://')) {
+                                if (!str_contains($rawUrl, 'trycloudflare.com') && !str_contains($rawUrl, 'localhost') && !str_contains($rawUrl, '127.0.0.1')) {
+                                    $resolvedPdfUrl = $rawUrl;
+                                } else {
+                                    $resolvedPdfUrl = asset($resolvedRelPath);
+                                }
+                                $hasRealPdf = true;
+                            } else {
+                                $resolvedPdfUrl = asset($resolvedRelPath);
+                                $hasRealPdf = true;
+                            }
+                            if (str_contains($rawUrl, 'uploads/dar_files') || str_contains($resolvedRelPath, 'uploads/dar_files')) {
                                 $hasUploadedFile = true;
                             }
                         } elseif (!empty($doc->file_name)) {
-                            $resolvedRelPath = 'assets/pdf/' . $doc->file_name;
-                            $resolvedPdfUrl = asset($resolvedRelPath);
-                            $hasRealPdf = true;
+                            if (file_exists(public_path('uploads/dar_files/' . $doc->file_name))) {
+                                $resolvedRelPath = 'uploads/dar_files/' . $doc->file_name;
+                                $resolvedPdfUrl = asset($resolvedRelPath);
+                                $hasRealPdf = true;
+                                $hasUploadedFile = true;
+                            } elseif (file_exists(public_path('assets/pdf/' . $doc->file_name))) {
+                                $resolvedRelPath = 'assets/pdf/' . $doc->file_name;
+                                $resolvedPdfUrl = asset($resolvedRelPath);
+                                $hasRealPdf = true;
+                            }
                         }
 
                         $fileExt = strtolower(pathinfo($resolvedRelPath ?: ($doc->file_name ?: 'pdf'), PATHINFO_EXTENSION) ?: 'pdf');
@@ -438,7 +459,7 @@ class FrontController extends Controller
                             'title' => $doc->title,
                             'type' => $doc->type,
                             'type_code' => $doc->type_code ?: 'PR',
-                            'rev' => $doc->rev ?: ($doc->current_version ?: '00'),
+                            'rev' => (!empty($doc->rev) && $doc->rev !== '-') ? $doc->rev : ((!empty($doc->current_version) && $doc->current_version !== '-') ? $doc->current_version : '00'),
                             'effective_date' => $doc->effective_date,
                             'thai_date' => $doc->thai_date,
                             'dept' => $doc->department ?: $doc->dept,
@@ -493,60 +514,357 @@ class FrontController extends Controller
         $docTypes = DarService::getDocTypesSSMS01();
         $departments = DarService::getDepartmentsSSMS04();
         $actionTypes = DarService::getActionTypes();
+        $registeredDocs = $this->getRegisteredDocuments();
 
-        return view('content.front.dar-registration', compact('stats', 'nextDarNo', 'docTypes', 'departments', 'actionTypes'));
+        return view('content.front.dar-registration', compact('stats', 'nextDarNo', 'docTypes', 'departments', 'actionTypes', 'registeredDocs'));
+    }
+
+    /**
+     * ดึงรหัสเอกสารถัดไปอัตโนมัติ (Auto-generate Next Sequence/Running Document Code)
+     */
+    public function getNextDocCode(Request $request)
+    {
+        $deptParam = trim($request->query('department', ''));
+        $typeParam = trim($request->query('type', ''));
+
+        if (empty($deptParam) || empty($typeParam)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'กรุณาระบุประเภทเอกสารและแผนก/หน่วยงานให้ครบถ้วนก่อนออกรหัสเอกสาร'
+            ]);
+        }
+
+        // 1. แยก Department Code (รองรับทั้ง '[ICT] ...', 'ICT - ...', หรือ 'ICT')
+        $deptCode = '';
+        if (preg_match('/\[([A-Za-z0-9_-]+)\]/', $deptParam, $matches)) {
+            $deptCode = strtoupper(trim($matches[1]));
+        } elseif (preg_match('/^([A-Za-z0-9_-]+)\s*-/', $deptParam, $matches)) {
+            $deptCode = strtoupper(trim($matches[1]));
+        } elseif (!empty($deptParam)) {
+            $deptCode = strtoupper(trim(explode(' ', $deptParam)[0]));
+        }
+
+        // 2. แยก Document Type Code ให้ได้เฉพาะตัวย่อมาตรฐาน (PR, WI, QM, FM, PO, SD, DC, JD, SOP, QF)
+        $knownTypes = ['WI', 'PR', 'PO', 'QM', 'FM', 'SD', 'DC', 'JD', 'SOP', 'QF'];
+        $typeCode = '';
+
+        // ตรวจหาตัวย่อมาตรฐานก่อน
+        foreach ($knownTypes as $kt) {
+            if (preg_match('/\b' . $kt . '\b/i', $typeParam)) {
+                $typeCode = $kt;
+                break;
+            }
+        }
+
+        // หากไม่พบในรายการตัวย่อมาตรฐาน ให้ดึงตัวย่อขนาด 2-4 ตัวอักษร
+        if (empty($typeCode)) {
+            if (preg_match('/\(([A-Za-z]{2,4})\)/', $typeParam, $matches)) {
+                $typeCode = strtoupper(trim($matches[1]));
+            } elseif (preg_match('/^([A-Za-z]{2,4})\b/', $typeParam, $matches)) {
+                $typeCode = strtoupper(trim($matches[1]));
+            }
+        }
+
+        // หากไม่สามารถระบุประเภทหรือแผนกได้ ห้ามออกรหัสเดาสุ่ม
+        if (empty($typeCode) || ($typeCode !== 'QM' && empty($deptCode))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'กรุณาเลือกประเภทเอกสารและแผนก/หน่วยงานที่ถูกต้อง'
+            ]);
+        }
+
+        // จัดรูปแบบคำนำหน้า (Prefix)
+        if ($typeCode === 'QM') {
+            $primaryPrefix = 'QM-';
+            $patternPrefixes = ['QM-'];
+        } else {
+            $targetDept = $deptCode;
+            $primaryPrefix = "{$typeCode}-{$targetDept}-";
+            
+            $deptAliases = [
+                'ICT' => ['ICT', 'IT'],
+                'IT' => ['ICT', 'IT'],
+                'HA' => ['HA', 'HR'],
+                'HR' => ['HA', 'HR'],
+                'LPS-PD' => ['LPS-PD', 'PROD', 'PD'],
+                'PROD' => ['PROD', 'LPS-PD', 'PD'],
+                'LPS-EN' => ['LPS-EN', 'ENG', 'EN'],
+                'ENG' => ['ENG', 'LPS-EN', 'EN'],
+                'DCC' => ['DCC', 'DC'],
+                'DC' => ['DCC', 'DC'],
+                'QMES' => ['QMES', 'QM', 'MS'],
+            ];
+
+            $aliases = $deptAliases[$targetDept] ?? [$targetDept];
+            $patternPrefixes = [];
+            foreach ($aliases as $al) {
+                $patternPrefixes[] = "{$al}-{$typeCode}-";
+                $patternPrefixes[] = "{$typeCode}-{$al}-"; // e.g. FM-HR- or WI-ACC-
+            }
+            $patternPrefixes = array_unique($patternPrefixes);
+        }
+
+        // 3. รวบรวมรหัสเอกสารทั้งหมดที่มีอยู่ในระบบ
+        $allCodes = [];
+        try {
+            $docCodes = \Illuminate\Support\Facades\DB::table('documents')
+                ->whereNotNull('code')
+                ->pluck('code')
+                ->toArray();
+            $allCodes = array_merge($allCodes, $docCodes);
+        } catch (\Throwable $e) {}
+
+        try {
+            $darCodes = \Illuminate\Support\Facades\DB::table('dar_requests')
+                ->whereNotNull('doc_code')
+                ->pluck('doc_code')
+                ->toArray();
+            $allCodes = array_merge($allCodes, $darCodes);
+        } catch (\Throwable $e) {}
+
+        $masterDocs = $this->getRegisteredDocuments();
+        foreach ($masterDocs as $md) {
+            if (!empty($md['code'])) {
+                $allCodes[] = $md['code'];
+            }
+        }
+
+        $allCodes = array_unique(array_filter($allCodes));
+
+        // 4. สแกนหาตัวเลขลำดับสูงสุด (Max Running Number)
+        $maxNum = 0;
+        foreach ($allCodes as $c) {
+            $upperC = strtoupper(trim($c));
+            foreach ($patternPrefixes as $pref) {
+                $prefUpper = strtoupper($pref);
+                if (str_starts_with($upperC, $prefUpper)) {
+                    $remainder = substr($upperC, strlen($prefUpper));
+                    if (preg_match('/^(\d+)/', $remainder, $m)) {
+                        $num = (int)$m[1];
+                        if ($num > $maxNum) {
+                            $maxNum = $num;
+                        }
+                    }
+                }
+            }
+        }
+
+        $nextNum = $maxNum + 1;
+        $formattedNum = str_pad($nextNum, 3, '0', STR_PAD_LEFT);
+        $nextCode = $primaryPrefix . $formattedNum;
+
+        return response()->json([
+            'success' => true,
+            'next_code' => $nextCode,
+            'prefix' => $primaryPrefix,
+            'current_max' => $maxNum,
+            'next_number' => $nextNum,
+            'department' => $deptCode,
+            'doc_type' => $typeCode,
+            'message' => "รหัสลำดับถัดไปคือ $nextCode (ลำดับปัจจุบันสูงสุด: $maxNum)"
+        ]);
     }
 
     /**
      * ตรวจสอบรหัสเอกสารซ้ำแบบเรียลไทม์ (Check Duplicate Document Code)
+     * รองรับทั้งการกรอกรหัสเดี่ยว, หลายรหัสคั่นด้วยเครื่องหมายจุลภาค (,), และตรวจสอบความซ้ำซ้อนในตัวเอง
      */
     public function checkDocCodeDuplicate(Request $request)
     {
-        $code = trim($request->query('code', ''));
-        if (empty($code)) {
-            return response()->json(['exists' => false]);
+        $rawCode = trim($request->query('code', ''));
+        $reqType = trim($request->query('request_type', $request->query('requestType', 'new')));
+
+        if (empty($rawCode)) {
+            return response()->json([
+                'exists' => false,
+                'valid' => true,
+                'message' => 'กรุณากรอกรหัสเอกสาร'
+            ]);
         }
 
-        $cleanCode = strtolower(str_replace([' ', '-', '_'], '', $code));
+        // 1. แยกรายการรหัสกรณีผู้ใช้กรอกหลายรหัส (คั่นด้วย , หรือ ;)
+        $codeTokens = array_filter(array_map('trim', preg_split('/[,;\n\r]+/', $rawCode)));
+        if (empty($codeTokens)) {
+            return response()->json(['exists' => false, 'valid' => true]);
+        }
 
-        // 1. ตรวจสอบใน Master List เอกสารที่ขึ้นทะเบียนแล้ว
-        $masterDocs = $this->getRegisteredDocuments();
-        foreach ($masterDocs as $doc) {
-            $existingClean = strtolower(str_replace([' ', '-', '_'], '', $doc['code'] ?? ''));
-            if ($existingClean === $cleanCode) {
+        // 2. ตรวจสอบการกรอกรหัสซ้ำกันเองภายในช่องที่กรอก (Self-duplicate)
+        $normalizedTokens = [];
+        $duplicatesInInput = [];
+        foreach ($codeTokens as $token) {
+            $norm = strtolower(str_replace([' ', '-', '_'], '', $token));
+            if (isset($normalizedTokens[$norm])) {
+                $duplicatesInInput[] = $token;
+            } else {
+                $normalizedTokens[$norm] = $token;
+            }
+        }
+
+        if (!empty($duplicatesInInput)) {
+            $dupList = implode(', ', array_unique($duplicatesInInput));
+            return response()->json([
+                'exists' => true,
+                'is_self_duplicate' => true,
+                'code' => $dupList,
+                'message' => "พบการกรอกรหัสซ้ำกันเองในรายการ: '{$dupList}'",
+                'status' => 'กรอกรหัสซ้ำกันในช่อง'
+            ]);
+        }
+
+        // 3. ดึงรหัสเอกสารทั้งหมดใน Master List (ตาราง documents)
+        $masterDocs = [];
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('documents')) {
+                $dbDocs = \Illuminate\Support\Facades\DB::table('documents')
+                    ->select('id', 'code', 'document_code', 'title', 'status', 'rev')
+                    ->get();
+                foreach ($dbDocs as $d) {
+                    $c = $d->document_code ?: $d->code;
+                    if (!empty($c)) {
+                        $masterDocs[] = [
+                            'code' => $c,
+                            'title' => $d->title ?? '',
+                            'status' => $d->status ?? 'ขึ้นทะเบียนแล้ว',
+                            'rev' => $d->rev ?? '00'
+                        ];
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        foreach ($this->getRegisteredDocuments() as $doc) {
+            if (!empty($doc['code'])) {
+                $masterDocs[] = [
+                    'code' => $doc['code'],
+                    'title' => $doc['title'] ?? '',
+                    'status' => $doc['status'] ?? 'ขึ้นทะเบียนแล้ว',
+                    'rev' => $doc['rev'] ?? '00'
+                ];
+            }
+        }
+
+        // 4. ดึงคำขอ DAR ที่กำลังดำเนินการอยู่ (ตาราง dar_requests)
+        $darRecords = [];
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('dar_requests')) {
+                $dbDars = \Illuminate\Support\Facades\DB::table('dar_requests')
+                    ->select('id', 'doc_code', 'doc_name', 'current_step', 'status')
+                    ->get();
+                foreach ($dbDars as $dar) {
+                    if (!empty($dar->doc_code)) {
+                        $darRecords[] = [
+                            'doc_code' => $dar->doc_code,
+                            'doc_name' => $dar->doc_name ?? '',
+                            'current_step' => $dar->current_step ?? $dar->status ?? 'อยู่ระหว่างพิจารณา'
+                        ];
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        foreach ($this->darService->getAllRecords() as $rec) {
+            if (!empty($rec['doc_code'])) {
+                $darRecords[] = [
+                    'doc_code' => $rec['doc_code'],
+                    'doc_name' => $rec['doc_name'] ?? '',
+                    'current_step' => $rec['current_step'] ?? 'อยู่ระหว่างพิจารณา'
+                ];
+            }
+        }
+
+        // 5. ตรวจสอบแต่ละรหัสที่ผู้ใช้กรอกว่าตรงกับในระบบหรือไม่
+        $matchedMaster = [];
+        $matchedDar = [];
+
+        foreach ($codeTokens as $inputItem) {
+            $cleanItem = strtolower(str_replace([' ', '-', '_'], '', $inputItem));
+
+            // ตรวจกับ Master
+            foreach ($masterDocs as $md) {
+                $existingClean = strtolower(str_replace([' ', '-', '_'], '', $md['code'] ?? ''));
+                if ($existingClean === $cleanItem) {
+                    $matchedMaster[] = [
+                        'input_code' => $inputItem,
+                        'matched_code' => $md['code'],
+                        'title' => $md['title'],
+                        'status' => $md['status']
+                    ];
+                    break;
+                }
+            }
+
+            // ตรวจกับ DAR
+            foreach ($darRecords as $dr) {
+                $darClean = strtolower(str_replace([' ', '-', '_'], '', $dr['doc_code'] ?? ''));
+                if ($darClean === $cleanItem) {
+                    $matchedDar[] = [
+                        'input_code' => $inputItem,
+                        'matched_code' => $dr['doc_code'],
+                        'title' => $dr['doc_name'],
+                        'step' => $dr['current_step']
+                    ];
+                    break;
+                }
+            }
+        }
+
+        // กรณีเป็นคำขอขึ้นทะเบียนใหม่ (New Document) -> หากพบใน Master หรือ DAR ถือว่า "ซ้ำ" ไม่สามารถใช้ได้
+        if ($reqType === 'new') {
+            if (!empty($matchedMaster)) {
+                $first = $matchedMaster[0];
+                $allMatched = implode(', ', array_unique(array_column($matchedMaster, 'matched_code')));
                 return response()->json([
                     'exists' => true,
                     'source' => 'master',
-                    'code' => $doc['code'],
-                    'doc_name' => $doc['title'] ?? '',
+                    'code' => $allMatched,
+                    'doc_name' => $first['title'],
                     'status' => 'ขึ้นทะเบียนแล้วในระบบ (Master List)',
-                    'message' => "รหัสเอกสาร '{$doc['code']}' มีอยู่ในระบบแล้ว ({$doc['title']})"
+                    'message' => "รหัสเอกสาร '{$allMatched}' มีอยู่ในระบบแล้ว ({$first['title']})"
                 ]);
             }
-        }
 
-        // 2. ตรวจสอบในคำขอ DAR ที่กำลังดำเนินการอยู่
-        $darRecords = $this->darService->getAllRecords();
-        foreach ($darRecords as $rec) {
-            $darClean = strtolower(str_replace([' ', '-', '_'], '', $rec['doc_code'] ?? ''));
-            if ($darClean === $cleanCode) {
-                $step = $rec['current_step'] ?? 'อยู่ระหว่างพิจารณา';
+            if (!empty($matchedDar)) {
+                $first = $matchedDar[0];
+                $allMatched = implode(', ', array_unique(array_column($matchedDar, 'matched_code')));
                 return response()->json([
                     'exists' => true,
                     'source' => 'dar',
-                    'code' => $rec['doc_code'],
-                    'doc_name' => $rec['doc_name'] ?? '',
-                    'status' => "กำลังดำเนินการ ($step)",
-                    'message' => "รหัสเอกสาร '{$rec['doc_code']}' มีคำขอที่กำลังดำเนินการอยู่ ($step)"
+                    'code' => $allMatched,
+                    'doc_name' => $first['title'],
+                    'status' => "กำลังดำเนินการ ({$first['step']})",
+                    'message' => "รหัสเอกสาร '{$allMatched}' มีคำขอที่กำลังดำเนินการอยู่ ({$first['step']})"
                 ]);
             }
+
+            return response()->json([
+                'exists' => false,
+                'valid' => true,
+                'code' => $rawCode,
+                'message' => 'รหัสเอกสารนี้สามารถใช้งานได้ (ไม่ซ้ำในระบบ)'
+            ]);
         }
 
-        return response()->json([
-            'exists' => false,
-            'code' => $code,
-            'message' => 'รหัสเอกสารนี้สามารถใช้งานได้'
-        ]);
+        // กรณีเป็นคำขอแก้ไข (Revise) หรือขอยกเลิก (Cancel)
+        // ต้องมีรหัสเอกสารนี้ในระบบเพื่อใช้อ้างอิง
+        $foundCount = count($matchedMaster) + count($matchedDar);
+        if ($foundCount > 0) {
+            $first = !empty($matchedMaster) ? $matchedMaster[0] : $matchedDar[0];
+            return response()->json([
+                'exists' => false,
+                'is_reference_found' => true,
+                'code' => $first['matched_code'],
+                'doc_name' => $first['title'],
+                'status' => 'พบเอกสารเดิมในระบบ',
+                'message' => "พบเอกสารเดิม '{$first['matched_code']}' ในระบบ ({$first['title']})"
+            ]);
+        } else {
+            return response()->json([
+                'exists' => false,
+                'is_reference_found' => false,
+                'code' => $rawCode,
+                'message' => "ไม่พบรหัสเอกสารนี้ในระบบ กรุณาตรวจสอบรหัสเอกสารเดิมที่ต้องการแก้ไขหรือยกเลิก"
+            ]);
+        }
     }
 
     /**
@@ -584,7 +902,8 @@ class FrontController extends Controller
         if (empty($docCode)) {
             $docCode = $docType . '-NEW';
         }
-        $revNo = $request->input('rev_no') ?: ($request->input('requestType') === 'new' ? '00' : '01');
+        $rawRev = $request->input('rev_no');
+        $revNo = (!empty($rawRev) && $rawRev !== '-') ? $rawRev : ($request->input('requestType') === 'new' ? '00' : '01');
         $remark = $request->input('remark') ?: $request->input('reason_for_request') ?: $request->input('change_description') ?: 'ขอขึ้นทะเบียนเอกสาร';
 
         // ไฟล์แนบ (รองรับทั้ง file_attachment หรือ attachments[])
@@ -603,7 +922,7 @@ class FrontController extends Controller
             'rev_no' => $revNo,
             'action_type' => $actionType,
             'remark' => $remark,
-            'plant' => $request->input('plant', 'All Factories'),
+            'plant' => $request->input('plant', 'สำนักงานใหญ่'),
             'target_effective_date' => $request->input('target_effective_date', date('Y-m-d', strtotime('+7 days'))),
             'change_description' => $request->input('change_description', ''),
         ];
@@ -635,8 +954,14 @@ class FrontController extends Controller
      */
     public function reviewerApproval(Request $request)
     {
-        $userEmpCode = Auth::check() ? Auth::user()->emp_code : '11668';
-        $userName = Auth::check() ? Auth::user()->name : 'กิตติพัฒน์ มานุช';
+        // ตรวจสอบสถานะการเข้าสู่ระบบ (Authentication Check)
+        if (!Auth::check()) {
+            return redirect()->guest(url('/auth/login-basic?role=approver'));
+        }
+
+        $user = Auth::user();
+        $userEmpCode = $user->emp_code ?? $user->username ?? '11668';
+        $userName = $user->name ?? 'กิตติพัฒน์ มานุช';
 
         // ดึงเฉพาะคำขอของตัวเองสำหรับโหมด "ติดตามคำขอของฉัน"
         $myRequests = $this->darService->getMyRequests($userEmpCode, $userName);
@@ -646,6 +971,7 @@ class FrontController extends Controller
         $initialView = $request->query('view', 'approvals'); // 'approvals' หรือ 'my-requests'
         $allDarRecords = $this->darService->getAllRecords();
         $allCalibrationRecords = [];
+        $allCalibrationRequests = [];
         $allDocuments = [];
 
         try {
@@ -654,6 +980,14 @@ class FrontController extends Controller
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('reviewerApproval calibration error: ' . $e->getMessage());
+        }
+
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('calibration_requests')) {
+                $allCalibrationRequests = \Illuminate\Support\Facades\DB::table('calibration_requests')->orderBy('id', 'desc')->get()->map(fn($r) => (array)$r)->toArray();
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('reviewerApproval calibration_requests error: ' . $e->getMessage());
         }
 
         try {
@@ -675,6 +1009,7 @@ class FrontController extends Controller
             'initialView' => $initialView,
             'allDarRecords' => $allDarRecords,
             'allCalibrationRecords' => $allCalibrationRecords,
+            'allCalibrationRequests' => $allCalibrationRequests,
             'allDocuments' => $allDocuments,
         ]);
     }

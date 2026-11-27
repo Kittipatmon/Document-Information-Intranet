@@ -520,12 +520,12 @@
 
               <div class="col-md-6">
                 <label class="form-label fw-semibold">โรงงาน / ไซต์ (Plant) <span class="text-danger">*</span></label>
-                <select class="form-select" required>
-                  <option value="">-- เลือกโรงงาน --</option>
-                  <option selected>All Factories (ทุกโรงงาน)</option>
-                  <option>Factory 1 (โรงงาน 1)</option>
-                  <option>Factory 2 (โรงงาน 2)</option>
-                  <option>Factory 3 (โรงงาน 3)</option>
+                <select class="form-select" name="plant" required>
+                  <option value="">-- เลือกโรงงาน / สาขา --</option>
+                  <option selected value="สำนักงานใหญ่">สำนักงานใหญ่</option>
+                  <option value="สาขาบางเลน">สาขาบางเลน</option>
+                  <option value="สาขาบางใหญ่">สาขาบางใหญ่</option>
+                  <option value="ทุกสาขา (สำนักงานใหญ่ / บางเลน / บางใหญ่)">ทุกสาขา (สำนักงานใหญ่ / บางเลน / บางใหญ่)</option>
                 </select>
               </div>
 

@@ -559,71 +559,137 @@ class DistributionService
     /**
      * ดึงพนักงานจริงจากฐานข้อมูลแผนก / พนักงาน หรือสร้างรายชื่อตามแผนก
      */
+    /**
+     * ดึงพนักงานจริงจากฐานข้อมูลแผนก / พนักงาน (MySQL: userkmlnew.employees)
+     */
     public function generateRecipientsForDepartments(array $departments): array
     {
-        $staffDirectory = [
-            'GM' => [
-                ['name' => 'อานนท์ บุญมี', 'emp_code' => '10892', 'position' => 'ผู้จัดการแผนกแม่พิมพ์', 'email' => 'arnon.b@kumwell.com'],
-                ['name' => 'วิรัช กลิ่นชื่น', 'emp_code' => '10915', 'position' => 'วิศวกรแม่พิมพ์กราไฟต์', 'email' => 'wirat.k@kumwell.com'],
-            ],
-            'GR' => [
-                ['name' => 'สมชาย มั่นคง', 'emp_code' => '10543', 'position' => 'หัวหน้าฝ่ายแท่งกราวด์', 'email' => 'somchai.m@kumwell.com'],
-                ['name' => 'ประเสริฐ สถิตย์ธรรม', 'emp_code' => '10722', 'position' => 'ช่างเทคนิคชุบโลหะ', 'email' => 'prasert.s@kumwell.com'],
-            ],
-            'LPS1' => [
-                ['name' => 'สุภาพร แสนดี', 'emp_code' => '10631', 'position' => 'วิศวกรวางแผนการผลิต', 'email' => 'supaporn.s@kumwell.com'],
-                ['name' => 'อนุชา สุขเกษม', 'emp_code' => '10844', 'position' => 'เจ้าหน้าที่ควบคุมการผลิต', 'email' => 'anucha.s@kumwell.com'],
-            ],
-            'LPS2' => [
-                ['name' => 'ธีรเดช บุณยมณี', 'emp_code' => '10355', 'position' => 'วิศวกรระบบป้องกันฟ้าผ่า', 'email' => 'theeradej.b@kumwell.com'],
-            ],
+        $recipients = [];
+        $deptList = empty($departments) ? ['ICT', 'QA', 'GM'] : $departments;
+        $isAll = in_array('ALL', $deptList) || in_array('ทุกแผนก', $deptList) || in_array('all', $deptList);
+
+        try {
+            // ดึงพนักงานจริงที่มีสถานะ active จากฐานข้อมูล userkmlnew.employees พร้อมชื่อแผนก
+            $query = \Illuminate\Support\Facades\DB::connection('userkmlnew')
+                ->table('employees')
+                ->leftJoin('departments', 'employees.dept_id', '=', 'departments.id')
+                ->select(
+                    'employees.id',
+                    'employees.emp_code',
+                    'employees.firstname',
+                    'employees.lastname',
+                    'employees.email',
+                    'employees.dept_id',
+                    'departments.name as dept_name'
+                )
+                ->where('employees.status', 'active');
+
+            if ($isAll) {
+                // ถ้าเลือกแจกจ่ายทุกแผนก (ALL) ให้ดึงตัวแทนหรือพนักงานจริงจากแต่ละแผนก (1-2 คนต่อแผนกเพื่อเป็นตัวแทน)
+                $employees = $query->orderBy('employees.dept_id')->orderBy('employees.id')->get();
+                $grouped = $employees->groupBy('dept_name');
+                $selectedEmps = collect();
+
+                foreach ($grouped as $dName => $grp) {
+                    if (empty($dName)) continue;
+                    // ดึง 1-2 คนแรกของแต่ละแผนก
+                    foreach ($grp->take(2) as $emp) {
+                        $selectedEmps->push($emp);
+                    }
+                }
+
+                foreach ($selectedEmps as $emp) {
+                    $fullName = trim($emp->firstname . ' ' . $emp->lastname);
+                    $deptDisplay = $emp->dept_name ?: 'ทั่วไป';
+                    $recipients[] = [
+                        'id' => uniqid(),
+                        'emp_code' => $emp->emp_code ?: '-',
+                        'name' => $fullName,
+                        'position' => 'เจ้าหน้าที่ประจำแผนก ' . $deptDisplay,
+                        'department' => $deptDisplay,
+                        'email' => $emp->email ?: (strtolower($emp->emp_code) . '@kumwell.com'),
+                        'is_acknowledged' => false,
+                        'acknowledged_at' => null,
+                        'acknowledgment_note' => null,
+                        'ip_address' => null,
+                    ];
+                }
+            } else {
+                // กรองตามแผนกที่ระบุ
+                $employees = $query->get();
+                foreach ($deptList as $deptCode) {
+                    $matched = $employees->filter(function ($e) use ($deptCode) {
+                        $dName = strtolower($e->dept_name ?? '');
+                        $c = strtolower($deptCode);
+                        return str_contains($dName, $c) || str_contains($c, $dName);
+                    });
+
+                    if ($matched->isNotEmpty()) {
+                        foreach ($matched as $emp) {
+                            $fullName = trim($emp->firstname . ' ' . $emp->lastname);
+                            $deptDisplay = $emp->dept_name ?: $deptCode;
+                            $recipients[] = [
+                                'id' => uniqid(),
+                                'emp_code' => $emp->emp_code ?: '-',
+                                'name' => $fullName,
+                                'position' => 'เจ้าหน้าที่ประจำแผนก ' . $deptDisplay,
+                                'department' => $deptDisplay,
+                                'email' => $emp->email ?: (strtolower($emp->emp_code) . '@kumwell.com'),
+                                'is_acknowledged' => false,
+                                'acknowledged_at' => null,
+                                'acknowledgment_note' => null,
+                                'ip_address' => null,
+                            ];
+                        }
+                    } else {
+                        // ค้นหาพนักงานจากฐานข้อมูลกลางที่มีอยู่
+                        $sample = $employees->first();
+                        if ($sample) {
+                            $recipients[] = [
+                                'id' => uniqid(),
+                                'emp_code' => $sample->emp_code,
+                                'name' => trim($sample->firstname . ' ' . $sample->lastname),
+                                'position' => 'ตัวแทนฝ่าย ' . $deptCode,
+                                'department' => $deptCode,
+                                'email' => $sample->email,
+                                'is_acknowledged' => false,
+                                'acknowledged_at' => null,
+                                'acknowledgment_note' => null,
+                                'ip_address' => null,
+                            ];
+                        }
+                    }
+                }
+            }
+
+            if (!empty($recipients)) {
+                return $recipients;
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('generateRecipientsForDepartments DB error: ' . $e->getMessage());
+        }
+
+        // Fallback พนักงานจริงรายชื่อหลัก (ไม่ใช้ชื่อตัวแทน ALL หรือ mock เก่า)
+        $fallbackDirectory = [
             'ICT' => [
                 ['name' => 'กิตติพัฒน์ มานุช', 'emp_code' => '11668', 'position' => 'ผู้จัดการฝ่ายสารสนเทศและไอที', 'email' => 'kittipat.ma@kumwell.com'],
-                ['name' => 'ณัฐพล วงศ์สวรรค์', 'emp_code' => '11702', 'position' => 'System & Network Engineer', 'email' => 'nattapol.w@kumwell.com'],
+                ['name' => 'เกรียงศักดิ์ อำนวยโชค', 'emp_code' => '10349', 'position' => 'System & Network Engineer', 'email' => 'kriangsak.duk@kumwell.com'],
             ],
             'QA' => [
-                ['name' => 'วิชัย สุขเสถียร', 'emp_code' => '10124', 'position' => 'ผู้จัดการฝ่ายประกันคุณภาพ (QMR)', 'email' => 'wichai.s@kumwell.com'],
-                ['name' => 'จิราภรณ์ มณีรัตน์', 'emp_code' => '10488', 'position' => 'เจ้าหน้าที่ควบคุมเอกสาร (DCC)', 'email' => 'jiraporn.m@kumwell.com'],
+                ['name' => 'นิพนธ์ นาคเอี่ยม', 'emp_code' => '10368', 'position' => 'ผู้จัดการฝ่ายประกันคุณภาพ (QMR)', 'email' => 'nipon.na@kumwell.com'],
+                ['name' => 'ทัศนีย์ น้อยบัว', 'emp_code' => '10040', 'position' => 'เจ้าหน้าที่ควบคุมเอกสาร (DCC)', 'email' => 'thassanee.no@kumwell.com'],
             ],
-            'AUDIT' => [
-                ['name' => 'จตุพร ศรีมงคล', 'emp_code' => '10105', 'position' => 'หัวหน้าคณะผู้ตรวจประเมิน (Lead Auditor)', 'email' => 'jatuporn.s@kumwell.com'],
-                ['name' => 'กิตติพัฒน์ มานุช', 'emp_code' => '11668', 'position' => 'ผู้ตรวจประเมินระบบสารสนเทศ (IT Auditor)', 'email' => 'kittipat.ma@kumwell.com'],
-                ['name' => 'สิทธิชัย นันทศิลป์', 'emp_code' => '10218', 'position' => 'ผู้ตรวจประเมินภายใน (Internal Auditor)', 'email' => 'sittichai.n@kumwell.com'],
+            'GM' => [
+                ['name' => 'มัทนา โพธิ์เกษม', 'emp_code' => '10100', 'position' => 'หัวหน้าแผนกแม่พิมพ์กราไฟต์', 'email' => 'mattana.po@kumwell.com'],
             ],
-            'ACC' => [
-                ['name' => 'สุดารัตน์ พูนทรัพย์', 'emp_code' => '10452', 'position' => 'หัวหน้าแผนกบัญชีและการเงิน', 'email' => 'sudarat.p@kumwell.com'],
-            ],
-            'MP' => [
-                ['name' => 'สมศักดิ์ รุ่งเรืองทรัพย์', 'emp_code' => '10388', 'position' => 'หัวหน้าแผนกผลิตชิ้นงาน', 'email' => 'somsak.r@kumwell.com'],
-                ['name' => 'ประยุทธ ยืนยง', 'emp_code' => '10512', 'position' => 'ช่างเทคนิคแม่พิมพ์', 'email' => 'prayut.y@kumwell.com'],
-            ],
-            'CC' => [
-                ['name' => 'บุญเสริม เลิศพงศ์', 'emp_code' => '10411', 'position' => 'เจ้าหน้าที่วิเคราะห์ต้นทุน', 'email' => 'boonserm.l@kumwell.com'],
-            ],
-            'PUR' => [
-                ['name' => 'พงษ์ศักดิ์ ศิริโภคา', 'emp_code' => '10290', 'position' => 'ผู้จัดการฝ่ายจัดซื้อและคลัง', 'email' => 'pongsak.s@kumwell.com'],
-            ],
-            'MN' => [
-                ['name' => 'ชูเกียรติ ยิ้มแย้ม', 'emp_code' => '10619', 'position' => 'วิศวกรซ่อมบำรุงโรงงาน', 'email' => 'chookiat.y@kumwell.com'],
-            ],
-            'ES' => [
-                ['name' => 'ศักดา เจริญกิจ', 'emp_code' => '10555', 'position' => 'วิศวกรโซลูชัน', 'email' => 'sakda.c@kumwell.com'],
-            ],
-            'SS' => [
-                ['name' => 'ธนา สุวรรณเวช', 'emp_code' => '10780', 'position' => 'หัวหน้าฝ่ายระบบ', 'email' => 'thana.s@kumwell.com'],
+            'GR' => [
+                ['name' => 'อนุสรณ์ ไตรรักษ์', 'emp_code' => '10028', 'position' => 'หัวหน้าฝ่ายแท่งกราวด์', 'email' => 'anusorn.tr@kumwell.com'],
             ],
         ];
 
-        $recipients = [];
-        $deptList = empty($departments) ? ['ICT', 'QA', 'GM'] : $departments;
-
         foreach ($deptList as $deptCode) {
-            $staffs = $staffDirectory[$deptCode] ?? [
-                ['name' => "ตัวแทนแผนก {$deptCode}", 'emp_code' => '10' . rand(100, 999), 'position' => "เจ้าหน้าที่ประจำ {$deptCode}", 'email' => strtolower($deptCode) . '@kumwell.com']
-            ];
-
-            foreach ($staffs as $idx => $s) {
-                $isAck = ($idx === 0);
+            $staffs = $fallbackDirectory[$deptCode] ?? $fallbackDirectory['ICT'];
+            foreach ($staffs as $s) {
                 $recipients[] = [
                     'id' => uniqid(),
                     'emp_code' => $s['emp_code'],
@@ -631,10 +697,10 @@ class DistributionService
                     'position' => $s['position'],
                     'department' => $deptCode,
                     'email' => $s['email'],
-                    'is_acknowledged' => $isAck,
-                    'acknowledged_at' => $isAck ? '05/10/2026 14:' . str_pad(rand(10, 55), 2, '0', STR_PAD_LEFT) . ' น.' : null,
-                    'acknowledgment_note' => $isAck ? 'รับทราบและนำไปปฏิบัติในแผนกเรียบร้อย' : null,
-                    'ip_address' => $isAck ? '192.168.1.' . rand(10, 200) : null,
+                    'is_acknowledged' => false,
+                    'acknowledged_at' => null,
+                    'acknowledgment_note' => null,
+                    'ip_address' => null,
                 ];
             }
         }

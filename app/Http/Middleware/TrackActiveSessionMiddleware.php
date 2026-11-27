@@ -18,6 +18,9 @@ class TrackActiveSessionMiddleware
 
         try {
             ActiveSessionService::updateActivity($request);
+            if ($request->isMethod('GET') && !$request->ajax() && !$request->wantsJson()) {
+                \App\Services\WebsiteAnalyticsService::recordPageView($request);
+            }
         } catch (\Throwable $e) {
             // Silently ignore tracking exceptions so app functionality is never disrupted
         }

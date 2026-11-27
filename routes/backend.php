@@ -14,6 +14,8 @@ use App\Http\Controllers\pages\AdminNewsController;
 use App\Http\Controllers\pages\AdminBackgroundController;
 use App\Http\Controllers\pages\AdminMicrosoft365Controller;
 use App\Http\Controllers\pages\AdminApproverController;
+use App\Http\Controllers\pages\AdminWorkflowController;
+use App\Http\Controllers\pages\AdminAnalyticsController;
 use App\Modules\Calibration\Controllers\CalibrationController;
 
 /*
@@ -42,6 +44,14 @@ Route::post('/calibration/request-registration', [CalibrationController::class, 
 Route::get('/calibration/equipment/detail/{id}', [CalibrationController::class, 'equipmentDetail'])->where('id', '.*')->name('calibration-equipment-detail');
 Route::get('/calibration/detail/{id}', [CalibrationController::class, 'equipmentDetail'])->where('id', '.*')->name('calibration-detail');
 
+// Approval Actions (รองรับการอนุมัติ/ปฏิเสธคำขอทั้งจากหน้าบ้าน Reviewer & Approver Center และหลังบ้าน)
+Route::post('/calibration/approval/approve-part2', [CalibrationController::class, 'approveRegistrationPart2'])->name('calibration-approve-part2');
+Route::post('/calibration/approval/approve-qf-qa-05', [CalibrationController::class, 'approveQFQA05'])->name('calibration-approve-qf-qa-05');
+Route::post('/calibration/approval/reject-request', [CalibrationController::class, 'rejectRegistration'])->name('calibration-reject-request');
+Route::post('/calibration/approval/resubmit-request', [CalibrationController::class, 'resubmitRegistration'])->name('calibration-resubmit-request');
+Route::post('/dar/{id}/action', [DarController::class, 'updateStatus'])->name('dar-action')->where('id', '.*');
+Route::post('/approval/{id}/action', [DarController::class, 'updateStatus'])->name('approval-action')->where('id', '.*');
+
 Route::middleware(['auth'])->group(function () {
 
     // 1. Dashboard & ภาพรวมระบบ (รูปที่ 2)
@@ -62,11 +72,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/tracking',     [DarController::class, 'myRequests'])->name('dar-tracking');
         Route::get('/pending',      [DarController::class, 'pending'])->name('dar-pending');
         Route::get('/admin-table',  [DarController::class, 'pending'])->name('dar-admin-table');
-        Route::post('/{id}/action', [DarController::class, 'updateStatus'])->name('dar-action');
-        Route::post('/{id}/distribute', [DarController::class, 'distribute'])->name('dar-distribute');
-        Route::post('/{id}/delete', [DarController::class, 'destroy'])->name('dar-delete');
-        Route::delete('/{id}',      [DarController::class, 'destroy'])->name('dar-destroy');
-        Route::post('/{id}/update', [DarController::class, 'update'])->name('dar-update');
+        Route::post('/{id}/distribute', [DarController::class, 'distribute'])->name('dar-distribute')->where('id', '.*');
+        Route::post('/{id}/delete', [DarController::class, 'destroy'])->name('dar-delete')->where('id', '.*');
+        Route::delete('/{id}',      [DarController::class, 'destroy'])->name('dar-destroy')->where('id', '.*');
+        Route::post('/{id}/update', [DarController::class, 'update'])->name('dar-update')->where('id', '.*');
         Route::get('/history',      [DarController::class, 'history'])->name('dar-history');
     });
 
@@ -75,8 +84,7 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('approval')->group(function () {
         Route::get('/workflow',     [DarController::class, 'workflow'])->name('approval-workflow');
         Route::get('/pending',      [DarController::class, 'workflow'])->name('approval-pending');
-        Route::post('/{id}/action', [DarController::class, 'updateStatus'])->name('approval-action');
-        Route::post('/{id}/distribute', [DarController::class, 'distribute'])->name('approval-distribute');
+        Route::post('/{id}/distribute', [DarController::class, 'distribute'])->name('approval-distribute')->where('id', '.*');
         Route::get('/approved', function () { return redirect()->route('front-reviewer-approval'); })->name('approval-approved');
         Route::get('/rejected', function () { return redirect()->route('front-reviewer-approval'); })->name('approval-rejected');
         Route::get('/returned', function () { return redirect()->route('front-reviewer-approval'); })->name('approval-returned');
@@ -126,12 +134,24 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/departments/{id}', [AdminController::class, 'deleteDepartment'])->name('admin-departments-delete');
         Route::get('/factories',      [AdminController::class, 'factories'])->name('admin-factories');
         Route::get('/document-types', [AdminController::class, 'documentTypes'])->name('admin-doctypes');
-        Route::get('/workflow',       [AdminController::class, 'workflow'])->name('admin-workflow');
+        // จัดการขั้นตอนการอนุมัติและสายอนุมัติ (Approval Workflow Steps & Authority Management)
+        Route::get('/workflow',                                [AdminWorkflowController::class, 'index'])->name('admin-workflow');
+        Route::post('/workflow/steps',                         [AdminWorkflowController::class, 'storeStep'])->name('admin-workflow-step-store');
+        Route::put('/workflow/steps/{id}',                     [AdminWorkflowController::class, 'updateStep'])->name('admin-workflow-step-update');
+        Route::delete('/workflow/steps/{id}',                  [AdminWorkflowController::class, 'destroyStep'])->name('admin-workflow-step-destroy');
+        Route::post('/workflow/steps/{id}/toggle',             [AdminWorkflowController::class, 'toggleStep'])->name('admin-workflow-step-toggle');
+        Route::post('/workflow/steps/{id}/move/{direction}',   [AdminWorkflowController::class, 'moveStep'])->name('admin-workflow-step-move');
+        Route::post('/workflow/steps/{id}/assign-approver',    [AdminWorkflowController::class, 'assignApprover'])->name('admin-workflow-approver-assign');
+        Route::delete('/workflow/approvers/{id}',              [AdminWorkflowController::class, 'removeApprover'])->name('admin-workflow-approver-remove');
         Route::get('/audit-log',      [AuditController::class, 'index'])->name('admin-audit-log');
         Route::post('/audit-log/archive', [AuditController::class, 'archive'])->name('admin-audit-archive');
         Route::post('/audit-log/purge',   [AuditController::class, 'purge'])->name('admin-audit-purge');
         Route::get('/audit-log/download/{type}/{filename}', [AuditController::class, 'download'])->name('admin-audit-download');
         Route::get('/audit-log/detail/{id}', [AuditController::class, 'detail'])->name('admin-audit-detail');
+
+        // สถิติและวิเคราะห์การใช้งานเว็บไซต์ (Website Analytics & Active Usage)
+        Route::get('/analytics',        [AdminAnalyticsController::class, 'index'])->name('admin-analytics');
+        Route::get('/analytics/export', [AdminAnalyticsController::class, 'exportCsv'])->name('admin-analytics-export');
 
         // จัดการข่าวสารและประกาศ
         Route::prefix('news')->group(function () {
@@ -176,10 +196,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/approval/registration', [CalibrationController::class, 'approval'])->defaults('type', 'registration')->name('calibration-approval-reg');
         Route::get('/approval/repair', [CalibrationController::class, 'approval'])->defaults('type', 'repair')->name('calibration-approval-repair');
         Route::get('/approval/cancellation', [CalibrationController::class, 'approval'])->defaults('type', 'cancellation')->name('calibration-approval-cancel');
-        Route::post('/approval/approve-part2', [CalibrationController::class, 'approveRegistrationPart2'])->name('calibration-approve-part2');
-        Route::post('/approval/approve-qf-qa-05', [CalibrationController::class, 'approveQFQA05'])->name('calibration-approve-qf-qa-05');
-        Route::post('/approval/reject-request', [CalibrationController::class, 'rejectRegistration'])->name('calibration-reject-request');
-        Route::post('/approval/resubmit-request', [CalibrationController::class, 'resubmitRegistration'])->name('calibration-resubmit-request');
 
         // 3. จัดการใบรับรอง / ทะเบียนเครื่องมือวัด
         Route::get('/equipment', [CalibrationController::class, 'equipment'])->name('calibration-equipment');

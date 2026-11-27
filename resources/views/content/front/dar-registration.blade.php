@@ -159,40 +159,74 @@
     box-shadow: 0 2px 6px rgba(234, 84, 85, 0.4);
   }
 
-  /* --- Upload Area --- */
+  /* --- Modern Upload Area --- */
   .dar-dropzone {
-    border: 2px dashed #7367f0;
-    border-radius: 12px;
-    background: rgba(115, 103, 240, 0.02);
+    border: 2px dashed #cbd5e1;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #fafbfd 0%, #f1f5f9 100%);
     padding: 2.2rem 1.5rem;
     text-align: center;
     cursor: pointer;
-    transition: all 0.25s ease;
+    transition: all 0.25s ease-in-out;
+    position: relative;
   }
 
-  .dar-dropzone:hover {
-    background: rgba(115, 103, 240, 0.05);
-    border-color: #5e50ee;
+  .dar-dropzone:hover, .dar-dropzone.dragover {
+    border-color: #6366f1;
+    background: linear-gradient(180deg, #f5f7ff 0%, #eef2ff 100%);
+    box-shadow: 0 8px 24px -4px rgba(99, 102, 241, 0.12);
+  }
+
+  .dar-dropzone.has-files {
+    padding: 1.15rem 1.15rem 0.85rem;
+    background: #f8fafc;
+    cursor: default;
   }
 
   .dar-dropzone .upload-icon-bubble {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background: rgba(115, 103, 240, 0.1);
-    color: #7367f0;
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    background: #ffffff;
+    color: #4f46e5;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 0.85rem;
+    margin-bottom: 0.9rem;
     font-size: 1.85rem;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.12);
+    border: 1px solid #e0e7ff;
     transition: all 0.25s ease;
   }
 
-  .dar-dropzone:hover .upload-icon-bubble {
-    transform: scale(1.08);
-    background: #7367f0;
+  .dar-dropzone:hover .upload-icon-bubble, .dar-dropzone.dragover .upload-icon-bubble {
+    transform: translateY(-2px) scale(1.06);
+    background: #4f46e5;
     color: #ffffff;
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.3);
+  }
+
+  /* File item card */
+  .dar-file-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    transition: all 0.2s ease;
+  }
+  .dar-file-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+    transform: translateY(-1px);
+  }
+  .dar-file-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
 
   /* Form Labels & Controls */
@@ -555,12 +589,20 @@
               </div>
               <div class="row g-3">
                 <div class="col-md-8">
-                  <select class="form-select" id="existingDocSelect" name="existing_doc">
+                  <select class="form-select select2" id="existingDocSelect" name="existing_doc">
                     <option value="">-- ค้นหารหัสเอกสารหรือชื่อเอกสารเดิมที่มีผลบังคับใช้ --</option>
-                    <option value="DC-PR-001" data-rev="Rev. 02" data-name="ขั้นตอนการควบคุมเอกสารสารสนเทศ">DC-PR-001 : ขั้นตอนการควบคุมเอกสารสารสนเทศ (Rev.02 - มีผลบังคับใช้)</option>
-                    <option value="QA-WI-015" data-rev="Rev. 01" data-name="วิธีปฏิบัติงานการตรวจสอบคุณภาพสินค้า">QA-WI-015 : วิธีปฏิบัติงานการตรวจสอบคุณภาพสินค้า (Rev.01 - มีผลบังคับใช้)</option>
-                    <option value="PR-POL-003" data-rev="Rev. 00" data-name="นโยบายการจัดซื้อจัดจ้าง">PR-POL-003 : นโยบายการจัดซื้อจัดจ้าง (Rev.00 - มีผลบังคับใช้)</option>
-                    <option value="IT-SOP-002" data-rev="Rev. 03" data-name="มาตรการความปลอดภัยสารสนเทศ ISO 27001">IT-SOP-002 : มาตรการความปลอดภัยสารสนเทศ ISO 27001 (Rev.03 - มีผลบังคับใช้)</option>
+                    @if(!empty($registeredDocs))
+                      @foreach($registeredDocs as $rd)
+                        <option value="{{ $rd['code'] }}" data-rev="{{ $rd['rev'] }}" data-name="{{ $rd['title'] }}">
+                          {{ $rd['code'] }} : {{ $rd['title'] }} ({{ $rd['rev'] }} - {{ $rd['status'] }})
+                        </option>
+                      @endforeach
+                    @else
+                      <option value="DC-PR-001" data-rev="Rev. 02" data-name="ขั้นตอนการควบคุมเอกสารสารสนเทศ">DC-PR-001 : ขั้นตอนการควบคุมเอกสารสารสนเทศ (Rev.02 - มีผลบังคับใช้)</option>
+                      <option value="QA-WI-015" data-rev="Rev. 01" data-name="วิธีปฏิบัติงานการตรวจสอบคุณภาพสินค้า">QA-WI-015 : วิธีปฏิบัติงานการตรวจสอบคุณภาพสินค้า (Rev.01 - มีผลบังคับใช้)</option>
+                      <option value="PR-POL-003" data-rev="Rev. 00" data-name="นโยบายการจัดซื้อจัดจ้าง">PR-POL-003 : นโยบายการจัดซื้อจัดจ้าง (Rev.00 - มีผลบังคับใช้)</option>
+                      <option value="IT-SOP-002" data-rev="Rev. 03" data-name="มาตรการความปลอดภัยสารสนเทศ ISO 27001">IT-SOP-002 : มาตรการความปลอดภัยสารสนเทศ ISO 27001 (Rev.03 - มีผลบังคับใช้)</option>
+                    @endif
                   </select>
                 </div>
                 <div class="col-md-4">
@@ -601,13 +643,13 @@
                 <label class="form-label fw-semibold">ประเภทเอกสาร (Type) <span class="text-danger">*</span></label>
                 <select class="form-select" id="docTypeSelect" name="doc_type" required>
                   <option value="">-- เลือกประเภทเอกสาร --</option>
-                  <option value="DC (Document Control)">Document Control (DC)</option>
-                  <option value="PR (Procedure)">Procedure (PR)</option>
-                  <option value="WI (Work Instruction)">Work Instruction (WI)</option>
-                  <option value="FM (Form)">Form (FM)</option>
-                  <option value="PO (Policy)">Policy (PO)</option>
-                  <option value="QM (Quality Manual)">Quality Manual (QM)</option>
-                  <option value="SD (Standard Drawing)">Standard Drawing (SD)</option>
+                  <option value="DC">Document Control (DC)</option>
+                  <option value="PR">Procedure (PR)</option>
+                  <option value="WI">Work Instruction (WI)</option>
+                  <option value="FM">Form (FM)</option>
+                  <option value="PO">Policy (PO)</option>
+                  <option value="QM">Quality Manual (QM)</option>
+                  <option value="SD">Standard Drawing (SD)</option>
                 </select>
               </div>
 
@@ -659,11 +701,11 @@
               <div class="col-md-6">
                 <label class="form-label fw-semibold">โรงงาน / ไซต์ (Plant) <span class="text-danger">*</span></label>
                 <select class="form-select" name="plant" required>
-                  <option value="">-- เลือกโรงงาน --</option>
-                  <option selected value="All Factories (ทุกโรงงาน)">All Factories (ทุกโรงงาน)</option>
-                  <option value="Factory 1 (โรงงาน 1)">Factory 1 (โรงงาน 1)</option>
-                  <option value="Factory 2 (โรงงาน 2)">Factory 2 (โรงงาน 2)</option>
-                  <option value="Factory 3 (โรงงาน 3)">Factory 3 (โรงงาน 3)</option>
+                  <option value="">-- เลือกโรงงาน / สาขา --</option>
+                  <option selected value="สำนักงานใหญ่">สำนักงานใหญ่</option>
+                  <option value="สาขาบางเลน">สาขาบางเลน</option>
+                  <option value="สาขาบางใหญ่">สาขาบางใหญ่</option>
+                  <option value="ทุกสาขา (สำนักงานใหญ่ / บางเลน / บางใหญ่)">ทุกสาขา (สำนักงานใหญ่ / บางเลน / บางใหญ่)</option>
                 </select>
               </div>
 
@@ -677,18 +719,31 @@
               </div>
 
               <div class="col-md-6">
-                <div class="d-flex justify-content-between align-items-center mb-1">
+                <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
                   <label class="form-label fw-semibold mb-0">เอกสารที่เกี่ยวข้อง (Related QMES Code)</label>
-                  <span id="codeCheckStatusBadge" class="badge bg-label-secondary small d-none" style="font-size: 0.72rem;">ตรวจสอบเรียลไทม์</span>
+                  <div class="d-flex align-items-center gap-1">
+                    <button type="button" id="btnAutoSortCodes" class="btn btn-xs btn-outline-secondary py-0 px-2 rounded-pill shadow-none" title="คลิกเพื่อจัดเรียงรหัส A-Z อัตโนมัติ (กรณีระบุหลายรหัส)" style="font-size: 0.72rem; line-height: 1.6;">
+                      <i class="ti tabler-arrows-sort me-1"></i>เรียงรหัส A-Z
+                    </button>
+                    <button type="button" id="btnAutoGenerateCode" class="btn btn-xs btn-outline-primary py-0 px-2 rounded-pill shadow-none opacity-50" title="ดึงรหัสและรันลำดับถัดไปอัตโนมัติตามแผนกและประเภทเอกสาร" style="font-size: 0.72rem; line-height: 1.6;" disabled>
+                      <i class="ti tabler-sparkles me-1"></i>รันเลขอัตโนมัติ
+                    </button>
+                    <span id="codeCheckStatusBadge" class="badge bg-label-secondary small d-none" style="font-size: 0.72rem;">ตรวจสอบเรียลไทม์</span>
+                  </div>
                 </div>
                 <div class="input-group input-group-merge">
                   <span class="input-group-text"><i class="ti tabler-link"></i></span>
-                  <input type="text" id="relatedQmsCodeInput" class="form-control" name="related_qms_code" placeholder="เช่น QM-001, DC-WI-004" autocomplete="off">
+                  <input type="text" id="relatedQmsCodeInput" class="form-control" name="related_qms_code" placeholder="กรุณาเลือกประเภทเอกสาร และแผนกด้านบนให้ครบก่อน เพื่อออกรหัส" autocomplete="off" disabled>
                   <span class="input-group-text d-none" id="codeCheckSpinner">
                     <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
                   </span>
                 </div>
-                <div id="qmsCodeFeedback" class="mt-1" style="min-height: 20px;"></div>
+                <div id="qmsCodeFeedback" class="mt-1" style="min-height: 20px;">
+                  <div class="text-muted small mt-1 d-flex align-items-center gap-1" style="font-size: 0.8rem;">
+                    <i class="ti tabler-info-circle text-warning fs-6"></i>
+                    <span>กรุณาเลือก <strong>ประเภทเอกสาร</strong> และ <strong>แผนก/หน่วยงาน</strong> ด้านบนให้ครบถ้วน เพื่อให้ระบบออกรหัสเอกสาร</span>
+                  </div>
+                </div>
               </div>
 
               <!-- Reason for Request -->
@@ -717,24 +772,37 @@
               <span class="step-section-badge">3</span>
               Upload ไฟล์เอกสาร (File Attachments)
             </h5>
-            <span class="badge" style="background-color: #fff3e0; color: #ea580c; border: 1px solid #fed7aa; font-weight: 600; font-size: 0.75rem;">รองรับ PDF, DOCX, XLSX</span>
+            <span class="badge" style="background-color: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; font-weight: 600; font-size: 0.75rem;">รองรับ PDF, DOCX, XLSX, รูปภาพ</span>
           </div>
           <div class="card-body pt-3">
-            <!-- Dropzone Area -->
+            <!-- Hidden File Input -->
             <input type="file" id="darFileInput" name="attachments[]" class="d-none" multiple
               accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg">
-            <div class="dar-dropzone" id="darDropzone" onclick="document.getElementById('darFileInput').click()">
-              <div class="upload-icon-bubble">
-                <i class="ti tabler-cloud-upload"></i>
-              </div>
-              <h6 class="fw-bold mb-1 text-dark">ลากและวางไฟล์เอกสารที่นี่ หรือ <span class="text-warning text-decoration-underline" style="color: #ea580c !important;">คลิกเพื่อเลือกไฟล์</span></h6>
-              <p class="text-muted small mb-2">รองรับไฟล์: <strong>PDF, DOCX, XLSX, JPG, PNG</strong></p>
-              <span class="badge bg-label-secondary px-3 py-1 text-muted" style="background-color: #f1f2f4; font-size: 0.72rem;">ขนาดสูงสุด 20 MB ต่อไฟล์</span>
-            </div>
 
-            <!-- Uploaded Files Preview List (Real Files Dynamic Container) -->
-            <div class="mt-3" id="fileListContainer">
-              <!-- Populated dynamically via JavaScript with real selected files -->
+            <!-- Unified Dropzone Frame (รวมพื้นที่อัปโหลดและแสดงไฟล์ไว้ในกรอบเดียวกัน) -->
+            <div class="dar-dropzone text-center" id="darDropzone">
+              <!-- สถานะ 1: ยังไม่มีไฟล์แนบ (Prompt) -->
+              <div id="dropzoneEmptyPrompt" role="button" onclick="document.getElementById('darFileInput').click()">
+                <div class="upload-icon-bubble">
+                  <i class="ti tabler-cloud-upload"></i>
+                </div>
+                <h6 class="fw-bold mb-1 text-dark" style="font-size: 0.95rem;">
+                  ลากและวางไฟล์เอกสารที่นี่ หรือ 
+                  <span class="btn btn-sm btn-outline-primary py-0.5 px-2.5 rounded-pill ms-1 shadow-none" style="font-size: 0.78rem; font-weight: 500;">
+                    <i class="ti tabler-folder-open me-1"></i>คลิกเลือกไฟล์
+                  </span>
+                </h6>
+                <div class="d-flex align-items-center justify-content-center gap-1 flex-wrap mt-2">
+                  <span class="badge bg-white text-secondary border px-2 py-0.5" style="font-size: 0.7rem; font-weight: 500;">PDF</span>
+                  <span class="badge bg-white text-secondary border px-2 py-0.5" style="font-size: 0.7rem; font-weight: 500;">DOCX</span>
+                  <span class="badge bg-white text-secondary border px-2 py-0.5" style="font-size: 0.7rem; font-weight: 500;">XLSX</span>
+                  <span class="badge bg-white text-secondary border px-2 py-0.5" style="font-size: 0.7rem; font-weight: 500;">JPG / PNG</span>
+                  <span class="text-muted ms-1 small" style="font-size: 0.72rem;">&bull; ขนาดสูงสุด 20 MB ต่อไฟล์</span>
+                </div>
+              </div>
+
+              <!-- สถานะ 2: แสดงรายการไฟล์ภายในกรอบนี้ (Inside the frame) -->
+              <div id="fileListContainer" class="d-none text-start"></div>
             </div>
           </div>
         </div>
@@ -823,47 +891,29 @@
                 </div>
               </li>
 
-              <!-- Step 2 HA Review -->
+              @php
+                $wfSteps = collect();
+                try { $wfSteps = \App\Models\WorkflowStep::getActiveSteps('dar_workflow'); } catch (\Throwable $e) {}
+                $wfNo = 1;
+              @endphp
+              @foreach($wfSteps as $ws)
               <li class="workflow-item">
                 <span class="workflow-point"></span>
                 <div class="workflow-content">
-                  <h6 class="fw-semibold mb-0 text-dark">2. HA Review</h6>
-                  <small>ตรวจสอบความถูกต้องและรูปแบบเอกสาร</small>
+                  <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="fw-semibold mb-0 text-dark">{{ ++$wfNo }}. {{ preg_replace('/^Step\s*\d+\s*:\s*/i', '', $ws->name) }}</h6>
+                    <span class="badge bg-label-info" style="font-size: 0.62rem;">SLA {{ $ws->sla_days }} วัน</span>
+                  </div>
+                  <small>{{ $ws->description }}</small>
                 </div>
               </li>
+              @endforeach
 
-              <!-- Step 3 QMR Approval -->
+              <!-- ขั้นตอนสุดท้าย: แจกจ่าย & รับทราบ -->
               <li class="workflow-item">
                 <span class="workflow-point"></span>
                 <div class="workflow-content">
-                  <h6 class="fw-semibold mb-0 text-dark">3. QMR Approval</h6>
-                  <small>พิจารณาอนุมัติตามระบบบริหารคุณภาพ</small>
-                </div>
-              </li>
-
-              <!-- Step 4 CEO Approval -->
-              <li class="workflow-item">
-                <span class="workflow-point"></span>
-                <div class="workflow-content">
-                  <h6 class="fw-semibold mb-0 text-dark">4. CEO Approval</h6>
-                  <small>อนุมัติขั้นสุดท้ายสำหรับการบังคับใช้</small>
-                </div>
-              </li>
-
-              <!-- Step 5 QMES Code & Publish -->
-              <li class="workflow-item">
-                <span class="workflow-point"></span>
-                <div class="workflow-content">
-                  <h6 class="fw-semibold mb-0 text-dark">5. QMES Code &amp; Publish</h6>
-                  <small>สร้างรหัสเอกสารอัตโนมัติและเผยแพร่</small>
-                </div>
-              </li>
-
-              <!-- Step 6 Distribution -->
-              <li class="workflow-item">
-                <span class="workflow-point"></span>
-                <div class="workflow-content">
-                  <h6 class="fw-semibold mb-0 text-dark">6. แจกจ่าย &amp; รับทราบ</h6>
+                  <h6 class="fw-semibold mb-0 text-dark">{{ ++$wfNo }}. แจกจ่าย &amp; รับทราบ</h6>
                   <small>ส่งมอบให้แผนกที่เกี่ยวข้องลงนามรับทราบ</small>
                 </div>
               </li>
@@ -919,6 +969,10 @@
           if (name && (!docNameInput.value || docNameInput.value.trim() === '')) {
             docNameInput.value = name;
           }
+          if (relatedCodeInput) {
+            relatedCodeInput.value = selectedOpt.value;
+            checkRelatedCodeRealTime();
+          }
         } else {
           currentRevDisplay.value = '-';
         }
@@ -939,53 +993,107 @@
     function getFileIcon(filename) {
       const ext = filename.split('.').pop().toLowerCase();
       if (ext === 'pdf') {
-        return { icon: 'ti tabler-file-type-pdf', bg: '#ffe5e5', color: '#ea5455' };
+        return { icon: 'ti tabler-file-type-pdf', bg: '#fee2e2', color: '#dc2626' };
       } else if (['doc', 'docx'].includes(ext)) {
-        return { icon: 'ti tabler-file-type-doc', bg: '#e8f2ff', color: '#00cfe8' };
+        return { icon: 'ti tabler-file-type-doc', bg: '#e0f2fe', color: '#0284c7' };
       } else if (['xls', 'xlsx'].includes(ext)) {
-        return { icon: 'ti tabler-file-spreadsheet', bg: '#e8fadf', color: '#28c76f' };
+        return { icon: 'ti tabler-file-spreadsheet', bg: '#dcfce7', color: '#16a34a' };
       } else if (['png', 'jpg', 'jpeg'].includes(ext)) {
-        return { icon: 'ti tabler-photo', bg: '#f3e8ff', color: '#7367f0' };
+        return { icon: 'ti tabler-photo', bg: '#f3e8ff', color: '#7c3aed' };
       }
-      return { icon: 'ti tabler-file', bg: '#f1f2f4', color: '#6e6b7b' };
+      return { icon: 'ti tabler-file', bg: '#f1f5f9', color: '#475569' };
     }
 
+    const dropzoneEmptyPrompt = document.getElementById('dropzoneEmptyPrompt');
+
     function renderFileList() {
-      if (!fileListContainer) return;
+      if (!fileListContainer || !dropzone) return;
       fileListContainer.innerHTML = '';
 
       if (dtStorage.files.length === 0) {
-        fileListContainer.innerHTML = `
-          <div class="text-center py-3 text-muted small border rounded-3 bg-light bg-opacity-50" id="emptyFilePlaceholder">
-            <i class="ti tabler-paperclip me-1 text-secondary"></i>ยังไม่มีไฟล์แนบ (คลิกกล่องด้านบนเพื่อเลือกไฟล์จากเครื่องคอมพิวเตอร์ของคุณ)
-          </div>
-        `;
+        dropzone.classList.remove('has-files');
+        if (dropzoneEmptyPrompt) dropzoneEmptyPrompt.classList.remove('d-none');
+        fileListContainer.classList.add('d-none');
         return;
       }
 
+      // เมื่อมีไฟล์ ให้แสดงรายการไฟล์ไว้ในกรอบเดียวกัน
+      dropzone.classList.add('has-files');
+      if (dropzoneEmptyPrompt) dropzoneEmptyPrompt.classList.add('d-none');
+      fileListContainer.classList.remove('d-none');
+
+      // ส่วนหัวรายการไฟล์ในกรอบ
+      const headerDiv = document.createElement('div');
+      headerDiv.className = 'd-flex justify-content-between align-items-center mb-2.5 px-1';
+      headerDiv.innerHTML = `
+        <div class="d-flex align-items-center gap-2">
+          <div class="avatar avatar-xs rounded bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;">
+            <i class="ti tabler-files fs-5"></i>
+          </div>
+          <div>
+            <span class="small fw-bold text-dark d-block lh-1">ไฟล์เอกสารที่แนบ (${dtStorage.files.length} รายการ)</span>
+            <span class="text-muted" style="font-size: 0.72rem;">พร้อมส่งคำขอขึ้นทะเบียน</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill py-1 px-2.5 shadow-none" onclick="event.stopPropagation(); document.getElementById('darFileInput').click();">
+          <i class="ti tabler-plus me-1"></i>เพิ่มไฟล์อีก
+        </button>
+      `;
+      fileListContainer.appendChild(headerDiv);
+
+      // การ์ดไฟล์แต่ละรายการ
       Array.from(dtStorage.files).forEach((file, idx) => {
         const fileStyle = getFileIcon(file.name);
         const sizeFormatted = formatFileSize(file.size);
+        const fileExt = file.name.split('.').pop().toUpperCase();
 
         const div = document.createElement('div');
-        div.className = 'd-flex align-items-center justify-content-between p-3 rounded-3 bg-white border shadow-xs mb-2';
+        div.className = 'dar-file-card d-flex align-items-center justify-content-between mb-2 shadow-xs';
+        div.onclick = function(e) { e.stopPropagation(); };
         div.innerHTML = `
           <div class="d-flex align-items-center gap-3 min-w-0">
-            <div class="avatar avatar-sm rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background-color: ${fileStyle.bg}; color: ${fileStyle.color};">
+            <div class="dar-file-icon-box shadow-xs" style="background-color: ${fileStyle.bg}; color: ${fileStyle.color};">
               <i class="${fileStyle.icon} fs-3"></i>
             </div>
             <div class="min-w-0">
-              <p class="mb-0 small fw-bold text-dark text-truncate" title="${file.name}">${file.name}</p>
-              <small class="text-muted" style="font-size: 0.75rem;">ขนาด: <strong>${sizeFormatted}</strong> &bull; ชนิด: <strong>${file.name.split('.').pop().toUpperCase()}</strong> &bull; พร้อมอัปโหลดจริง</small>
+              <p class="mb-0 small fw-bold text-dark text-truncate" style="font-size: 0.88rem;" title="${file.name}">${file.name}</p>
+              <div class="d-flex align-items-center gap-2 mt-0.5 flex-wrap">
+                <span class="badge bg-light text-secondary border px-1.5 py-0.5" style="font-size: 0.68rem; font-weight: 600;">${fileExt}</span>
+                <span class="text-muted small" style="font-size: 0.75rem;">${sizeFormatted}</span>
+                <span class="text-success small d-flex align-items-center gap-1" style="font-size: 0.75rem;">
+                  <span class="d-inline-block rounded-circle bg-success" style="width: 6px; height: 6px;"></span> พร้อมอัปโหลด
+                </span>
+              </div>
             </div>
           </div>
-          <div class="d-flex align-items-center gap-2 flex-shrink-0">
-            <span class="badge small" style="background-color: #e8fadf; color: #28c76f; font-weight: 600;"><i class="ti tabler-check me-1"></i>พร้อมส่ง</span>
-            <button type="button" class="btn btn-sm btn-icon btn-outline-danger border-0" onclick="removeAttachedFile(${idx})" title="ลบไฟล์นี้"><i class="ti tabler-trash fs-5"></i></button>
+          <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-2">
+            <span class="badge rounded-pill small d-flex align-items-center" style="background-color: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; font-size: 0.74rem; font-weight: 600; padding: 0.35rem 0.65rem;">
+              <i class="ti tabler-check me-1 fs-6"></i>พร้อมส่ง
+            </span>
+            <button type="button" class="btn btn-sm btn-icon rounded-circle border-0" onclick="event.stopPropagation(); removeAttachedFile(${idx});" title="ลบไฟล์นี้" style="width: 32px; height: 32px; background-color: #fff1f2; color: #e11d48; transition: all 0.2s ease;">
+              <i class="ti tabler-trash fs-5"></i>
+            </button>
           </div>
         `;
         fileListContainer.appendChild(div);
       });
+
+      // แถบท้ายในกรอบ สำหรับคลิกหรือลากไฟล์มาใส่เพิ่ม
+      const footerDiv = document.createElement('div');
+      footerDiv.className = 'text-center pt-2 mt-1 border-top border-dashed';
+      footerDiv.style.borderColor = '#e2e8f0';
+      footerDiv.style.cursor = 'pointer';
+      footerDiv.onclick = function(e) {
+        e.stopPropagation();
+        document.getElementById('darFileInput').click();
+      };
+      footerDiv.innerHTML = `
+        <span class="text-muted small d-inline-flex align-items-center gap-1" style="font-size: 0.76rem;">
+          <i class="ti tabler-cloud-upload text-primary fs-6"></i>
+          <span>ลากไฟล์มาวางเพิ่มในกรอบนี้ หรือ <span class="text-primary fw-semibold text-decoration-underline">คลิกเลือกไฟล์เพิ่ม</span> (สูงสุด 20 MB ต่อไฟล์)</span>
+        </span>
+      `;
+      fileListContainer.appendChild(footerDiv);
     }
 
     window.removeAttachedFile = function(indexToRemove) {
@@ -1018,8 +1126,7 @@
         dropzone.addEventListener(eventName, (e) => {
           e.preventDefault();
           e.stopPropagation();
-          dropzone.style.borderColor = '#ea580c';
-          dropzone.style.backgroundColor = 'rgba(234, 88, 12, 0.05)';
+          dropzone.classList.add('dragover');
         }, false);
       });
 
@@ -1027,8 +1134,7 @@
         dropzone.addEventListener(eventName, (e) => {
           e.preventDefault();
           e.stopPropagation();
-          dropzone.style.borderColor = '#7367f0';
-          dropzone.style.backgroundColor = 'rgba(115, 103, 240, 0.02)';
+          dropzone.classList.remove('dragover');
         }, false);
       });
 
@@ -1049,21 +1155,184 @@
     // Initialize clean file list
     renderFileList();
 
-    // Real-time Check for Related QMS Code (Duplicate validation)
+    // Real-time Check, Auto-sequence & Auto-sort for Related QMS Code
     const relatedCodeInput = document.getElementById('relatedQmsCodeInput');
     const codeFeedback = document.getElementById('qmsCodeFeedback');
     const codeSpinner = document.getElementById('codeCheckSpinner');
     const codeBadge = document.getElementById('codeCheckStatusBadge');
     const submitBtn = document.getElementById('btnSubmitDar');
+    const docTypeSelect = document.getElementById('docTypeSelect');
+    const departmentSelect = document.getElementById('departmentSelect');
+    const btnAutoGenerateCode = document.getElementById('btnAutoGenerateCode');
+    const btnAutoSortCodes = document.getElementById('btnAutoSortCodes');
+
     let codeCheckTimeout = null;
     let isCodeDuplicate = false;
+    let isAutoGenerated = false;
 
     function getCurrentRequestType() {
       const checkedRadio = document.querySelector('input[name="requestType"]:checked');
       return checkedRadio ? checkedRadio.value : 'new';
     }
 
-    function checkRelatedCodeRealTime() {
+    // ฟังก์ชันรันลำดับรหัสเอกสารอัตโนมัติ (Next Sequence QMES Code)
+    function fetchNextDocCode(force = false) {
+      if (!relatedCodeInput) return;
+      const reqType = getCurrentRequestType();
+      if (reqType !== 'new' && !force) return;
+
+      const deptVal = departmentSelect ? departmentSelect.value.trim() : '';
+      const typeVal = docTypeSelect ? docTypeSelect.value.trim() : '';
+
+      // ตรวจสอบว่าเลือกประเภทเอกสารและแผนกแล้วหรือยัง
+      if (!deptVal || !typeVal) {
+        if (force) {
+          alert('กรุณาเลือกประเภทเอกสาร (Type) และแผนก / หน่วยงาน (Department) ด้านบนให้ครบถ้วนก่อน เพื่อออกรหัสเอกสาร');
+          if (!typeVal && docTypeSelect) docTypeSelect.focus();
+          else if (!deptVal && departmentSelect) departmentSelect.focus();
+        }
+        return;
+      }
+
+      if (codeSpinner) codeSpinner.classList.remove('d-none');
+      if (codeBadge) {
+        codeBadge.classList.remove('d-none', 'bg-label-danger', 'bg-label-success', 'bg-label-info');
+        codeBadge.classList.add('bg-label-secondary');
+        codeBadge.innerText = 'กำลังรันเลขอัตโนมัติ...';
+      }
+
+      const url = `{{ route('front-dar-next-code') }}?department=${encodeURIComponent(deptVal)}&type=${encodeURIComponent(typeVal)}`;
+
+      fetch(url)
+        .then(res => res.json())
+        .then(data => {
+          if (codeSpinner) codeSpinner.classList.add('d-none');
+          if (data && data.success && data.next_code) {
+            relatedCodeInput.disabled = false;
+            relatedCodeInput.value = data.next_code;
+            isAutoGenerated = true;
+
+            // Mark as valid directly
+            relatedCodeInput.classList.remove('is-invalid');
+            relatedCodeInput.classList.add('is-valid');
+            isCodeDuplicate = false;
+
+            if (codeBadge) {
+              codeBadge.classList.remove('d-none', 'bg-label-secondary', 'bg-label-danger', 'bg-label-info');
+              codeBadge.classList.add('bg-label-success');
+              codeBadge.innerHTML = '<i class="ti tabler-sparkles me-1"></i>รันเลข: ' + data.next_code;
+            }
+
+            if (codeFeedback) {
+              codeFeedback.innerHTML = `
+                <div class="alert alert-success py-1.5 px-2 mb-0 small d-flex align-items-center gap-2 rounded-2 mt-1 shadow-xs" style="font-size: 0.8rem; background-color: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a;">
+                  <i class="ti tabler-sparkles text-success fs-5"></i>
+                  <div>
+                    <strong class="d-block text-success">เรียงลำดับรหัสถัดไปอัตโนมัติ: ${data.next_code}</strong>
+                    <span class="text-muted" style="font-size: 0.75rem;">ลำดับก่อนหน้าสูงสุด: ${data.current_max} &bull; รหัสนี้พร้อมใช้งาน (ไม่ซ้ำในระบบ)</span>
+                  </div>
+                </div>
+              `;
+            }
+
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.removeAttribute('title');
+            }
+          } else if (data && !data.success) {
+            if (force) alert(data.message || 'ไม่สามารถออกรหัสได้');
+          }
+        })
+        .catch(err => {
+          if (codeSpinner) codeSpinner.classList.add('d-none');
+          console.error('Next code error:', err);
+        });
+    }
+
+    // ควบคุมการเปิด-ปิดการออกรหัสเอกสารตามความครบถ้วนของข้อมูลเอกสาร
+    function updateRelatedCodeAvailability() {
+      if (!relatedCodeInput) return;
+      const reqType = getCurrentRequestType();
+
+      if (reqType === 'new') {
+        const deptVal = departmentSelect ? departmentSelect.value.trim() : '';
+        const typeVal = docTypeSelect ? docTypeSelect.value.trim() : '';
+
+        // ถ้ายังไม่ได้เลือกประเภทเอกสาร หรือยังไม่ได้เลือกแผนก
+        if (!deptVal || !typeVal) {
+          relatedCodeInput.disabled = true;
+          relatedCodeInput.value = '';
+          relatedCodeInput.classList.remove('is-valid', 'is-invalid');
+          relatedCodeInput.placeholder = 'กรุณาเลือกประเภทเอกสาร และแผนกด้านบนให้ครบก่อน เพื่อออกรหัส';
+          if (btnAutoGenerateCode) {
+            btnAutoGenerateCode.disabled = true;
+            btnAutoGenerateCode.classList.add('opacity-50');
+          }
+          if (codeBadge) codeBadge.classList.add('d-none');
+          if (codeFeedback) {
+            codeFeedback.innerHTML = `
+              <div class="text-muted small mt-1 d-flex align-items-center gap-1" style="font-size: 0.8rem;">
+                <i class="ti tabler-info-circle text-warning fs-6"></i>
+                <span>กรุณาเลือก <strong>ประเภทเอกสาร</strong> และ <strong>แผนก/หน่วยงาน</strong> ด้านบนให้ครบถ้วน เพื่อให้ระบบออกรหัสเอกสาร</span>
+              </div>
+            `;
+          }
+          return false;
+        } else {
+          // เลือกครบแล้ว -> ปลดล็อคช่องและปุ่ม
+          relatedCodeInput.disabled = false;
+          relatedCodeInput.placeholder = 'เช่น ICT-WI-008 หรือ QM-001, DC-WI-004 (ระบบรันเลขอัตโนมัติ)';
+          if (btnAutoGenerateCode) {
+            btnAutoGenerateCode.disabled = false;
+            btnAutoGenerateCode.classList.remove('opacity-50');
+          }
+
+          // ถ้ารหัสยังว่างอยู่ หรือเคยเป็นรหัสที่ auto-generated มาก่อน ให้ดึงรหัสถัดไปทันที
+          if (!relatedCodeInput.value || isAutoGenerated) {
+            fetchNextDocCode();
+          }
+          return true;
+        }
+      } else {
+        // กรณี Revise หรือ Cancel -> ปลดล็อคตามปกติ
+        relatedCodeInput.disabled = false;
+        relatedCodeInput.placeholder = 'รหัสเอกสารเดิมที่ต้องการดำเนินการ';
+        if (btnAutoGenerateCode) {
+          btnAutoGenerateCode.disabled = true;
+          btnAutoGenerateCode.classList.add('opacity-50');
+        }
+        return true;
+      }
+    }
+
+    // ฟังก์ชันจัดเรียงรหัสเอกสารตามลำดับ A-Z และตัวเลข (Natural Sort)
+    function sortRelatedCodes() {
+      if (!relatedCodeInput) return;
+      const raw = relatedCodeInput.value.trim();
+      if (!raw) return;
+
+      // แยกตามเครื่องหมายจุลภาค (,), อัฒภาค (;), ช่องว่างบรรทัดใหม่
+      const tokens = raw.split(/[,;\n\r]+/).map(s => s.trim()).filter(Boolean);
+      if (tokens.length <= 1) return;
+
+      // กรองค่าซ้ำและจัดเรียงแบบ Natural Sort (เช่น 001, 002, 010)
+      const uniqueTokens = [...new Set(tokens)];
+      uniqueTokens.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+
+      relatedCodeInput.value = uniqueTokens.join(', ');
+
+      if (codeFeedback) {
+        codeFeedback.innerHTML = `
+          <div class="text-primary small d-flex align-items-center gap-1 mt-1" style="font-size: 0.8rem; font-weight: 500;">
+            <i class="ti tabler-arrows-sort fs-6"></i> จัดเรียงรหัสเอกสารตามลำดับเรียบร้อย (${uniqueTokens.length} รหัส)
+          </div>
+        `;
+      }
+      checkRelatedCodeRealTime(true);
+    }
+
+    // ตรวจสอบรหัสเอกสารซ้ำแบบเรียลไทม์
+    function checkRelatedCodeRealTime(isImmediate = false) {
       if (!relatedCodeInput) return;
       const code = relatedCodeInput.value.trim();
       const reqType = getCurrentRequestType();
@@ -1084,36 +1353,16 @@
         return;
       }
 
-      // If not "new" (e.g. revise or cancel), duplicate code is allowed/expected
-      if (reqType !== 'new') {
-        relatedCodeInput.classList.remove('is-invalid');
-        relatedCodeInput.classList.add('is-valid');
-        if (codeFeedback) {
-          codeFeedback.innerHTML = '<span class="text-info small d-flex align-items-center gap-1"><i class="ti tabler-info-circle"></i> อ้างอิงรหัสเอกสารเดิมสำหรับคำขอนี้</span>';
-        }
-        if (codeBadge) {
-          codeBadge.classList.remove('d-none', 'bg-label-danger');
-          codeBadge.classList.add('bg-label-info');
-          codeBadge.innerText = 'อ้างอิงเอกสารเดิม';
-        }
-        isCodeDuplicate = false;
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.removeAttribute('title');
-        }
-        return;
-      }
-
       // Show spinner & badge
       if (codeSpinner) codeSpinner.classList.remove('d-none');
       if (codeBadge) {
         codeBadge.classList.remove('d-none', 'bg-label-danger', 'bg-label-success', 'bg-label-info');
         codeBadge.classList.add('bg-label-secondary');
-        codeBadge.innerText = 'กำลังตรวจสอบ...';
+        codeBadge.innerHTML = '<span class="spinner-border spinner-border-sm me-1" style="width:0.75rem;height:0.75rem;"></span>กำลังตรวจสอบ...';
       }
 
-      codeCheckTimeout = setTimeout(() => {
-        fetch(`{{ route('front-dar-check-code') }}?code=${encodeURIComponent(code)}`)
+      const doFetch = () => {
+        fetch(`{{ route('front-dar-check-code') }}?code=${encodeURIComponent(code)}&request_type=${encodeURIComponent(reqType)}`)
           .then(res => res.json())
           .then(data => {
             if (codeSpinner) codeSpinner.classList.add('d-none');
@@ -1124,18 +1373,18 @@
               relatedCodeInput.classList.remove('is-valid');
               
               if (codeBadge) {
-                codeBadge.classList.remove('bg-label-secondary', 'bg-label-success');
+                codeBadge.classList.remove('bg-label-secondary', 'bg-label-success', 'bg-label-info');
                 codeBadge.classList.add('bg-label-danger');
-                codeBadge.innerText = 'พบรหัสซ้ำในระบบ';
+                codeBadge.innerHTML = '<i class="ti tabler-alert-circle me-1"></i>พบรหัสซ้ำในระบบ';
               }
 
               if (codeFeedback) {
                 codeFeedback.innerHTML = `
-                  <div class="alert alert-danger py-1.5 px-2 mb-0 small d-flex align-items-center gap-2 rounded-2 mt-1" style="font-size: 0.8rem; background-color: #fef2f2; border: 1px solid #fecaca; color: #dc2626;">
-                    <i class="ti tabler-alert-triangle fs-5 flex-shrink-0"></i>
+                  <div class="alert alert-danger py-2 px-3 mb-0 small d-flex align-items-center gap-2 rounded-2 mt-1 shadow-xs" style="font-size: 0.8rem; background-color: #fff1f2; border: 1px solid #fecdd3; color: #b91c1c;">
+                    <i class="ti tabler-alert-triangle fs-4 flex-shrink-0 text-danger"></i>
                     <div>
-                      <strong class="d-block">ไม่สามารถใช้รหัสนี้ได้: ${data.message}</strong>
-                      <span class="text-muted" style="font-size: 0.75rem;">สถานะ: ${data.status} &bull; ระบบไม่อนุญาตให้ยื่นคำขอซ้ำ</span>
+                      <strong class="d-block text-danger">ไม่สามารถใช้รหัสนี้ได้: ${data.message}</strong>
+                      <span class="text-muted" style="font-size: 0.75rem;">สถานะ: ${data.status} &bull; ระบบไม่อนุญาตให้ใช้รหัสซ้ำในการขึ้นทะเบียนใหม่</span>
                     </div>
                   </div>
                 `;
@@ -1151,18 +1400,61 @@
               relatedCodeInput.classList.remove('is-invalid');
               relatedCodeInput.classList.add('is-valid');
 
-              if (codeBadge) {
-                codeBadge.classList.remove('bg-label-secondary', 'bg-label-danger');
-                codeBadge.classList.add('bg-label-success');
-                codeBadge.innerText = 'รหัสสามารถใช้งานได้';
-              }
+              if (reqType === 'new') {
+                if (codeBadge) {
+                  codeBadge.classList.remove('bg-label-secondary', 'bg-label-danger', 'bg-label-info');
+                  codeBadge.classList.add('bg-label-success');
+                  codeBadge.innerHTML = '<i class="ti tabler-check me-1"></i>รหัสสามารถใช้งานได้ (ไม่ซ้ำ)';
+                }
 
-              if (codeFeedback) {
-                codeFeedback.innerHTML = `
-                  <div class="text-success small d-flex align-items-center gap-1 mt-1" style="font-size: 0.8rem; font-weight: 500;">
-                    <i class="ti tabler-circle-check fs-6"></i> รหัสเอกสารนี้สามารถใช้งานได้ (ยังไม่มีในระบบ)
-                  </div>
-                `;
+                if (codeFeedback) {
+                  codeFeedback.innerHTML = `
+                    <div class="alert alert-success py-1.5 px-2 mb-0 small d-flex align-items-center gap-2 rounded-2 mt-1 shadow-xs" style="font-size: 0.8rem; background-color: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a;">
+                      <i class="ti tabler-circle-check fs-5 flex-shrink-0 text-success"></i>
+                      <div>
+                        <strong class="d-block text-success">รหัสเอกสาร "${code}" สามารถใช้งานได้</strong>
+                        <span class="text-muted" style="font-size: 0.75rem;">ผ่านการตรวจสอบเรียบร้อย &bull; ไม่พบข้อมูลซ้ำในระบบ</span>
+                      </div>
+                    </div>
+                  `;
+                }
+              } else {
+                // Revise / Cancel
+                if (data.is_reference_found) {
+                  if (codeBadge) {
+                    codeBadge.classList.remove('bg-label-secondary', 'bg-label-danger');
+                    codeBadge.classList.add('bg-label-info');
+                    codeBadge.innerHTML = '<i class="ti tabler-info-circle me-1"></i>พบเอกสารเดิมในระบบ';
+                  }
+                  if (codeFeedback) {
+                    codeFeedback.innerHTML = `
+                      <div class="alert alert-info py-1.5 px-2 mb-0 small d-flex align-items-center gap-2 rounded-2 mt-1 shadow-xs" style="font-size: 0.8rem; background-color: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8;">
+                        <i class="ti tabler-info-circle fs-5 flex-shrink-0 text-primary"></i>
+                        <div>
+                          <strong class="d-block text-primary">${data.message}</strong>
+                          <span class="text-muted" style="font-size: 0.75rem;">สถานะ: ${data.status} &bull; อ้างอิงเอกสารเดิมสำเร็จ</span>
+                        </div>
+                      </div>
+                    `;
+                  }
+                } else {
+                  if (codeBadge) {
+                    codeBadge.classList.remove('bg-label-secondary', 'bg-label-success');
+                    codeBadge.classList.add('bg-label-warning');
+                    codeBadge.innerHTML = '<i class="ti tabler-alert-triangle me-1"></i>ไม่พบรหัสในระบบ';
+                  }
+                  if (codeFeedback) {
+                    codeFeedback.innerHTML = `
+                      <div class="alert alert-warning py-1.5 px-2 mb-0 small d-flex align-items-center gap-2 rounded-2 mt-1 shadow-xs" style="font-size: 0.8rem; background-color: #fffbeb; border: 1px solid #fde68a; color: #b45309;">
+                        <i class="ti tabler-alert-triangle fs-5 flex-shrink-0 text-warning"></i>
+                        <div>
+                          <strong class="d-block text-warning">${data.message}</strong>
+                          <span class="text-muted" style="font-size: 0.75rem;">โปรดตรวจสอบรหัสเอกสารเดิมที่ต้องการขอแก้ไขหรือยกเลิก</span>
+                        </div>
+                      </div>
+                    `;
+                  }
+                }
               }
 
               // Enable Submit Button
@@ -1176,20 +1468,89 @@
             if (codeSpinner) codeSpinner.classList.add('d-none');
             console.error('Code check error:', err);
           });
-      }, 350);
+      };
+
+      if (isImmediate) {
+        doFetch();
+      } else {
+        codeCheckTimeout = setTimeout(doFetch, 200);
+      }
     }
 
     if (relatedCodeInput) {
-      relatedCodeInput.addEventListener('input', checkRelatedCodeRealTime);
-      relatedCodeInput.addEventListener('change', checkRelatedCodeRealTime);
+      // ตรวจสอบทันทีอัตโนมัติเมื่อพิมพ์ กรอก วาง หรือเปลี่ยนค่าในช่อง
+      relatedCodeInput.addEventListener('input', function () {
+        isAutoGenerated = false;
+        checkRelatedCodeRealTime(false);
+      });
+      relatedCodeInput.addEventListener('keyup', function (e) {
+        if (e.key === 'Enter') {
+          checkRelatedCodeRealTime(true);
+        } else {
+          isAutoGenerated = false;
+          checkRelatedCodeRealTime(false);
+        }
+      });
+      relatedCodeInput.addEventListener('paste', function () {
+        isAutoGenerated = false;
+        setTimeout(() => checkRelatedCodeRealTime(true), 50);
+      });
+      relatedCodeInput.addEventListener('change', function () {
+        checkRelatedCodeRealTime(true);
+      });
+      relatedCodeInput.addEventListener('blur', function () {
+        if (this.value.includes(',') || this.value.includes(';')) {
+          sortRelatedCodes();
+        } else {
+          checkRelatedCodeRealTime(true);
+        }
+      });
     }
 
-    // When requestType changes, re-evaluate
-    typeRadios.forEach(radio => {
+    // ปุ่มกดรันเลขอัตโนมัติ (Button Click)
+    if (btnAutoGenerateCode) {
+      btnAutoGenerateCode.addEventListener('click', function (e) {
+        e.preventDefault();
+        fetchNextDocCode(true);
+      });
+    }
+
+    // ปุ่มกดจัดเรียงรหัส A-Z (Button Click)
+    if (btnAutoSortCodes) {
+      btnAutoSortCodes.addEventListener('click', function (e) {
+        e.preventDefault();
+        sortRelatedCodes();
+      });
+    }
+
+    // เมื่อเปลี่ยนประเภทเอกสารหรือแผนก -> ตรวจสอบความพร้อมและออกรหัส
+    if (docTypeSelect) {
+      docTypeSelect.addEventListener('change', function () {
+        updateRelatedCodeAvailability();
+      });
+    }
+
+    if (departmentSelect) {
+      departmentSelect.addEventListener('change', function () {
+        updateRelatedCodeAvailability();
+      });
+      if (window.jQuery) {
+        $(departmentSelect).on('change', function () {
+          updateRelatedCodeAvailability();
+        });
+      }
+    }
+
+    // เมื่อเปลี่ยนประเภทคำขอ (Request Type)
+    radioInputs.forEach(radio => {
       radio.addEventListener('change', function() {
         checkRelatedCodeRealTime();
+        updateRelatedCodeAvailability();
       });
     });
+
+    // ตรวจสอบสถานะความพร้อมของข้อมูลเอกสารเมื่อเปิดหน้าครั้งแรก
+    updateRelatedCodeAvailability();
 
     // Submit handler & validation
     if (form) {

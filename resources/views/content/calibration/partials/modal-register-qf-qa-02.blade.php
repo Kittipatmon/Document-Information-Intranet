@@ -203,9 +203,10 @@
               <div class="col-12 col-md-4">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                   <label class="qf-label mb-0">วันเวลาที่ยื่นคำขอ</label>
-                  <span class="text-muted" style="font-size: 0.74rem;">ระบบบันทึก</span>
+                  <span class="badge bg-label-success" style="font-size: 0.7rem; padding: 1px 5px;">อัตโนมัติ</span>
                 </div>
-                <input type="text" class="form-control qf-input text-secondary bg-light"
+                <input type="text" class="form-control qf-input text-dark fw-medium bg-light"
+                  id="modal_auto_submission_datetime" name="submitted_at"
                   value="{{ now()->format('d/m/Y H:i น.') }}" readonly>
               </div>
 
@@ -405,6 +406,25 @@
           handleModalFileSelected(fileInput);
         }
       }, false);
+    }
+
+    // Live Clock for Modal Submission Time
+    function formatNow() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const day = pad(d.getDate());
+      const month = pad(d.getMonth() + 1);
+      const year = d.getFullYear() + 543;
+      const hours = pad(d.getHours());
+      const minutes = pad(d.getMinutes());
+      return `${day}/${month}/${year} ${hours}:${minutes} น.`;
+    }
+    const modalTimeInput = document.getElementById('modal_auto_submission_datetime');
+    if (modalTimeInput) {
+      modalTimeInput.value = formatNow();
+      setInterval(() => {
+        modalTimeInput.value = formatNow();
+      }, 30000);
     }
 
     // Auto-open modal if URL query string has ?open=register or ?register=1

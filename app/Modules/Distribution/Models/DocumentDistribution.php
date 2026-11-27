@@ -85,6 +85,32 @@ class DocumentDistribution extends Model
             $this->owner_department ?: 'GEN'
         );
 
+        // ดึงข้อมูลไฟล์แนบจริงจาก dar_requests หรือไฟล์ในระบบ
+        $fileUrl = null;
+        $fileName = null;
+        $fileSize = null;
+        if ($this->dar_no || $this->dar_id) {
+            $darRec = \Illuminate\Support\Facades\DB::table('dar_requests')
+                ->where('dar_no', $this->dar_no)
+                ->orWhere('id', $this->dar_id)
+                ->first();
+            if ($darRec) {
+                $fileName = $darRec->file_name ?? null;
+                $fileSize = $darRec->file_size ?? null;
+                if (!empty($fileName)) {
+                    $cleanBase = preg_replace('/[^a-zA-Z0-9]/', '', pathinfo($fileName, PATHINFO_FILENAME));
+                    $uploadedFiles = glob(public_path('uploads/dar_files/*.*')) ?: [];
+                    foreach ($uploadedFiles as $uFile) {
+                        $uBase = preg_replace('/[^a-zA-Z0-9]/', '', pathinfo($uFile, PATHINFO_FILENAME));
+                        if ($cleanBase && (str_contains($uBase, $cleanBase) || (strlen($cleanBase) > 3 && str_contains($cleanBase, $uBase)))) {
+                            $fileUrl = asset('uploads/dar_files/' . basename($uFile));
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
         return [
             'id' => $this->dist_code ?: ('DIST-' . $this->id),
             'db_id' => $this->id,
@@ -103,6 +129,9 @@ class DocumentDistribution extends Model
             'distributed_date' => $this->distributed_date,
             'distributed_by' => $this->distributed_by,
             'notes' => $this->notes,
+            'file_url' => $fileUrl,
+            'file_name' => $fileName,
+            'file_size' => $fileSize,
             'total_recipients' => $total,
             'acknowledged_count' => $ackCount,
             'pending_count' => $total - $ackCount,

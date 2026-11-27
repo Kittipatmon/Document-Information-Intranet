@@ -160,30 +160,35 @@
 
 @section('content')
 
-<!-- Header & Actions -->
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-  <div>
-    <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
-      <span class="badge bg-label-primary p-2 rounded-2">
-        <i class="ti tabler-building fs-3"></i>
+<!-- Header Card matching Calibration Archive design -->
+<div class="header-card mb-4" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.1rem 1.4rem; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h4 class="mb-1 d-flex align-items-center gap-2 page-main-title" style="font-size: 1.15rem; font-weight: 700; color: #2f2b3d; letter-spacing: -0.2px;">
+        <span class="avatar avatar-sm bg-info rounded p-1 text-white d-inline-flex align-items-center justify-content-center">
+          <i class="ti tabler-building fs-5"></i>
+        </span>
+        <span>ตารางแสดงชื่อแผนกและรหัสย่อของแต่ละหน่วยงาน (Departments Master)</span>
+      </h4>
+      <div class="page-sub-title text-muted" style="font-size: 0.78rem; color: #82868b; margin-left: 2.35rem;">
+        เพื่อใช้สำหรับการดำเนินงานด้านเอกสารสารสนเทศและระบบบริหารคุณภาพ QMES &bull; Database: appkml_qms
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="header-badge" style="background: #ecfeff; color: #0891b2; border: 1px solid #a5f3fc; font-size: 0.8rem; font-weight: 500; padding: 0.45rem 1rem; border-radius: 20px; display: inline-flex; align-items: center; gap: 0.35rem;">
+        <i class="ti tabler-building-community fs-6"></i>
+        <span>ทั้งหมด {{ number_format(count($departments ?? [])) }} แผนก</span>
       </span>
-      <span>ตารางแสดงชื่อแผนกและรหัสย่อของแต่ละหน่วยงาน</span>
-    </h4>
-    <p class="text-muted mb-0 small ps-1">
-      เพื่อใช้สำหรับในการดำเนินงานด้านเอกสารสารสนเทศและระบบบริหารคุณภาพ QMES &bull; 
-      <span class="badge bg-label-success ms-1"><i class="ti tabler-database me-1"></i>Database: appkml_qms</span>
-    </p>
-  </div>
-  <div class="d-flex gap-2">
-    <button type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center shadow-xs" onclick="window.print()">
-      <i class="ti tabler-printer me-1"></i>พิมพ์ตาราง (Print A4)
-    </button>
-    <button type="button" class="btn btn-primary btn-sm d-flex align-items-center fw-semibold shadow-xs"
-            id="btnAddDeptModal" onclick="openAddDeptModal()"
-            data-bs-toggle="modal" data-bs-target="#modalAddDepartment"
-            style="background-color: #7367f0; border-color: #7367f0;">
-      <i class="ti tabler-plus me-1"></i>เพิ่มแผนกใหม่ (Add Department)
-    </button>
+      <button type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center shadow-xs" onclick="window.print()">
+        <i class="ti tabler-printer me-1"></i>พิมพ์ตาราง
+      </button>
+      <button type="button" class="btn btn-primary btn-sm d-flex align-items-center fw-semibold shadow-xs"
+              id="btnAddDeptModal" onclick="openAddDeptModal()"
+              data-bs-toggle="modal" data-bs-target="#modalAddDepartment"
+              style="background-color: #7367f0; border-color: #7367f0;">
+        <i class="ti tabler-plus me-1"></i>เพิ่มแผนกใหม่
+      </button>
+    </div>
   </div>
 </div>
 

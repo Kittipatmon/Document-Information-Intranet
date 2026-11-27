@@ -12,6 +12,52 @@
 
 @section('page-style')
   @vite(['resources/assets/vendor/scss/pages/page-auth.scss'])
+  <style>
+    html, body {
+      height: 100vh;
+      overflow: hidden !important;
+    }
+    .authentication-wrapper.authentication-basic {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    .authentication-inner {
+      max-width: 440px;
+      width: 100%;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    .card-body-compact {
+      padding: 1.5rem 2rem !important;
+    }
+    @media (max-height: 800px) {
+      .card-body-compact {
+        padding: 1rem 1.5rem !important;
+      }
+      .card-body-compact .app-brand {
+        margin-bottom: 0.5rem !important;
+      }
+      .card-body-compact .app-brand img {
+        height: 42px !important;
+      }
+      .card-body-compact .divider {
+        margin-top: 0.75rem !important;
+        margin-bottom: 0.75rem !important;
+      }
+      .card-body-compact .form-control-validation,
+      .card-body-compact .mb-6 {
+        margin-bottom: 0.65rem !important;
+      }
+      .card-body-compact .my-6 {
+        margin-top: 0.5rem !important;
+        margin-bottom: 0.5rem !important;
+      }
+    }
+  </style>
 @endsection
 
 @section('vendor-script')
@@ -20,25 +66,45 @@
 
 @section('page-script')
   @vite(['resources/assets/js/pages-auth.js'])
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const toasts = document.querySelectorAll('.toast-container .toast');
+      toasts.forEach(function (toastEl) {
+        if (typeof bootstrap !== 'undefined' && bootstrap.Toast) {
+          const bsToast = bootstrap.Toast.getOrCreateInstance(toastEl, {
+            autohide: true,
+            delay: 7000
+          });
+          bsToast.show();
+        } else {
+          // Fallback timer if bootstrap Toast js isn't triggered automatically
+          setTimeout(function () {
+            toastEl.classList.remove('show');
+            setTimeout(() => toastEl.remove(), 500);
+          }, 7000);
+        }
+      });
+    });
+  </script>
 @endsection
 
 @section('content')
-  <div class="container-xxl">
-    <div class="authentication-wrapper authentication-basic container-p-y">
-      <div class="authentication-inner py-6">
+  <div class="container-xxl p-0 h-100 d-flex align-items-center justify-content-center">
+    <div class="authentication-wrapper authentication-basic w-100">
+      <div class="authentication-inner py-2 mx-auto">
         <!-- Login -->
-        <div class="card shadow-sm border-0">
-          <div class="card-body p-4 p-sm-5">
+        <div class="card shadow-sm border-0 my-auto">
+          <div class="card-body card-body-compact">
             <!-- Logo -->
-            <div class="app-brand justify-content-center mb-4">
+            <div class="app-brand justify-content-center mb-3">
               <a href="{{ url('/') }}" class="app-brand-link d-flex align-items-center justify-content-center">
                 <img src="{{ asset('assets/img/top_logo_2x.webp') }}" alt="Kumwell Logo"
-                  style="height: 52px; width: auto; object-fit: contain;">
+                  style="height: 48px; width: auto; object-fit: contain;">
               </a>
             </div>
             <!-- /Logo -->
-            <h4 class="mb-1 text-center fw-bold text-heading">Welcome to Kumwell QMES! 👋</h4>
-            <p class="mb-4 text-center text-muted small">Please sign-in to your account and start the adventure</p>
+            <h5 class="mb-1 text-center fw-bold text-heading">Welcome to Kumwell QMES! 👋</h5>
+            <p class="mb-3 text-center text-muted small">Please sign-in to your account and start the adventure</p>
 
             @php
               $roleParam = request('role');
@@ -69,7 +135,7 @@
 
             @if ($roleData)
               <div
-                class="alert alert-{{ $roleData['badge'] }} d-flex align-items-center gap-2 py-2 px-3 mb-4 rounded-3 border-0 shadow-xs">
+                class="alert alert-{{ $roleData['badge'] }} d-flex align-items-center gap-2 py-1.5 px-3 mb-3 rounded-3 border-0 shadow-xs">
                 <i class="ti {{ $roleData['icon'] }} fs-5"></i>
                 <div class="small">
                   เข้าสู่ระบบสำหรับ: <strong>{{ $roleData['label'] }}</strong>
@@ -77,40 +143,54 @@
               </div>
             @endif
 
-            @if (session('success'))
-              <div
-                class="alert alert-success d-flex align-items-center gap-2 py-2 px-3 mb-4 rounded-3 border-0 shadow-xs">
-                <i class="ti tabler-circle-check fs-5"></i>
-                <div class="small">{{ session('success') }}</div>
-              </div>
-            @endif
 
-            @if ($errors->any())
-              <div class="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 mb-4 rounded-3 border-0 shadow-xs">
-                <i class="ti tabler-alert-circle fs-5 flex-shrink-0"></i>
-                <div class="small">
-                  {{ $errors->first() }}
+
+            @if (session('success'))
+              <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;">
+                <div class="toast show align-items-center text-white bg-success border-0 shadow-lg" role="alert"
+                  aria-live="assertive" aria-atomic="true" data-bs-autohide="true" data-bs-delay="7000">
+                  <div class="d-flex">
+                    <div class="toast-body d-flex align-items-center py-2.5 px-3">
+                      <i class="ti tabler-circle-check fs-5 me-2"></i>
+                      <span>{{ session('success') }}</span>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                      aria-label="Close"></button>
+                  </div>
                 </div>
               </div>
             @endif
 
-            <form id="formAuthentication" class="mb-4" action="{{ route('auth-login-basic-post') }}" method="POST">
+            @if ($errors->any())
+              <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;">
+                <div class="toast show align-items-center text-white bg-danger border-0 shadow-lg" role="alert"
+                  aria-live="assertive" aria-atomic="true" data-bs-autohide="true" data-bs-delay="7000">
+                  <div class="d-flex">
+                    <div class="toast-body d-flex align-items-center py-2.5 px-3">
+                      <i class="ti tabler-alert-circle fs-5 me-2"></i>
+                      <span>{{ $errors->first() }}</span>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                      aria-label="Close"></button>
+                  </div>
+                </div>
+              </div>
+            @endif
+
+            <form id="formAuthentication" class="mb-2" action="{{ route('auth-login-basic-post') }}" method="POST">
               @csrf
               @if ($roleParam)
                 <input type="hidden" name="role" value="{{ $roleParam }}">
               @endif
 
-              <div class="mb-6 form-control-validation">
+              <div class="mb-3 form-control-validation">
                 <label for="emp_code" class="form-label fw-semibold">รหัสพนักงาน (Employee Code)</label>
                 <input type="text" class="form-control @error('emp_code') is-invalid @enderror" id="emp_code"
                   name="emp_code" value="{{ old('emp_code') }}" placeholder="กรอกรหัสพนักงาน เช่น 10004 หรือ SYS-001"
                   autofocus required />
-                @error('emp_code')
-                  <div class="invalid-feedback d-block">{{ $message }}</div>
-                @enderror
               </div>
 
-              <div class="mb-6 form-password-toggle form-control-validation">
+              <div class="mb-3 form-password-toggle form-control-validation">
                 <label class="form-label fw-semibold" for="password">Password</label>
                 <div class="input-group input-group-merge">
                   <input type="password" id="password" class="form-control @error('password') is-invalid @enderror"
@@ -118,12 +198,9 @@
                     aria-describedby="password" required />
                   <span class="input-group-text cursor-pointer"><i class="icon-base ti tabler-eye-off"></i></span>
                 </div>
-                @error('password')
-                  <div class="invalid-feedback d-block">{{ $message }}</div>
-                @enderror
               </div>
 
-              <div class="my-6">
+              <div class="my-3">
                 <div class="d-flex justify-content-between align-items-center">
                   <div class="form-check mb-0 ms-1">
                     <input class="form-check-input" type="checkbox" id="remember-me" name="remember-me" />
@@ -138,24 +215,6 @@
               <div class="mb-3">
                 <button class="btn btn-warning text-white fw-bold d-grid w-100 py-2"
                   style="background-color: #ff9f43; border-color: #ff9f43;" type="submit">Login</button>
-              </div>
-
-              <div class="divider my-4">
-                <div class="divider-text text-muted small">หรือเข้าสู่ระบบด้วย</div>
-              </div>
-
-              <div class="d-grid mb-3">
-                <a href="{{ route('auth-microsoft-redirect') }}"
-                  class="btn btn-outline-dark d-flex align-items-center justify-content-center py-2">
-                  <svg class="me-2" xmlns="http://www.w3.org/2000/svg" width="18" height="18"
-                    viewBox="0 0 23 23">
-                    <path fill="#f35325" d="M1 1h10v10H1z" />
-                    <path fill="#81bc06" d="M12 1h10v10H12z" />
-                    <path fill="#05a6f0" d="M1 12h10v10H1z" />
-                    <path fill="#ffba08" d="M12 12h10v10H12z" />
-                  </svg>
-                  <span class="fw-semibold">Sign in with Microsoft 365</span>
-                </a>
               </div>
 
               <div class="mb-0">

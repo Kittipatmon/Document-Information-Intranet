@@ -401,7 +401,98 @@
       word-break: break-word;
       text-align: left;
     }
-  </style>
+
+    /* Modal Top Header Executive Dark */
+    .review-modal-header {
+      background-color: #0f172a !important;
+      background-image: 
+        linear-gradient(135deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+        linear-gradient(225deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+        linear-gradient(45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+        linear-gradient(315deg, rgba(255, 255, 255, 0.03) 25%, #0b1120 25%) !important;
+      background-position: 40px 0, 40px 0, 0 0, 0 0 !important;
+      position: relative !important;
+      padding: 1.15rem 1.75rem !important;
+      color: #ffffff !important;
+      border-bottom: 3px solid #ff9f43 !important;
+      overflow: hidden;
+    }
+
+    .review-modal-header::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: radial-gradient(circle at 90% 20%, rgba(255, 159, 67, 0.16) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .review-modal-header > * {
+      position: relative;
+      z-index: 2;
+    }
+
+    .review-modal-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #7367f0 0%, #4f46e5 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(115, 103, 240, 0.35);
+      flex-shrink: 0;
+    }
+
+    .review-modal-meta-pill {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: #e2e8f0;
+      gap: 0.35rem;
+      line-height: 1.35;
+      transition: background 0.2s ease;
+    }
+
+    .review-modal-meta-pill:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .review-modal-close-btn {
+      background-color: rgba(255, 255, 255, 0.12) !important;
+      border: 1px solid rgba(255, 255, 255, 0.2) !important;
+      border-radius: 50% !important;
+      padding: 0.65rem !important;
+      background-size: 11px !important;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+      opacity: 0.85 !important;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .review-modal-close-btn:hover {
+      background-color: rgba(255, 255, 255, 0.28) !important;
+      opacity: 1 !important;
+      transform: scale(1.08) rotate(90deg);
+      border-color: rgba(255, 255, 255, 0.4) !important;
+    }
+    /* Modal inner spacing (keep content away from left/right edges) */
+    .review-modal-body { padding: 1rem !important; }
+    .review-modal-footer { padding: 0.85rem 1rem !important; }
+    @media (min-width: 768px) {
+      .review-modal-body { padding: 1.25rem 1.75rem !important; }
+      .review-modal-footer { padding: 0.85rem 1.75rem !important; }
+      .review-modal-header { padding-left: 1.75rem !important; padding-right: 1.75rem !important; }
+    }
+    @media (min-width: 1400px) {
+      .review-modal-body { padding: 1.75rem 2.75rem !important; }
+      .review-modal-footer { padding: 1rem 2.75rem !important; }
+      .review-modal-header { padding-left: 2.75rem !important; padding-right: 2.75rem !important; }
+    }
+</style>
 @endsection
 
 @section('content')
@@ -818,26 +909,34 @@
       <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
 
         <!-- Modal Top Header -->
-        <div class="modal-header bg-dark text-white p-3 border-bottom border-warning border-3 d-flex align-items-center justify-content-between">
-          <div class="d-flex align-items-center gap-2 gap-md-3">
-            <div class="avatar avatar-sm bg-warning text-dark rounded d-flex align-items-center justify-content-center flex-shrink-0">
-              <i class="ti tabler-file-analytics fs-4"></i>
+        <div class="modal-header review-modal-header d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center gap-3">
+            <div class="review-modal-icon-box flex-shrink-0">
+              <i class="ti tabler-file-analytics fs-2"></i>
             </div>
             <div>
-              <h5 class="modal-title text-white mb-0 fw-bold d-flex align-items-center gap-2 fs-6 fs-md-5">
+              <h5 class="modal-title text-white mb-1 fw-bold fs-5 d-flex align-items-center gap-2">
                 <span>ข้อมูลคำขอขึ้นทะเบียน &amp; ขั้นตอนการอนุมัติ</span>
               </h5>
-              <small class="text-white-50" style="font-size: 0.78rem;">
-                รหัสคำขอ: <strong id="modalDarNoHeader" class="text-warning font-monospace fs-6">26/0001</strong> &bull;
-                สถานะ: <span id="modalStatusBadgeHeader" class="badge bg-warning text-dark">รอเจ้าหน้าที่ DI</span>
-              </small>
+              <div class="d-flex flex-wrap align-items-center gap-2 mt-1 pt-0.5">
+                <div class="review-modal-meta-pill">
+                  <i class="ti tabler-hash opacity-75 text-warning fs-tiny"></i>
+                  <span class="text-white-50">รหัสคำขอ:</span>
+                  <strong id="modalDarNoHeader" class="text-warning font-monospace fw-bold fs-6">26/0001</strong>
+                </div>
+                <div class="review-modal-meta-pill">
+                  <i class="ti tabler-shield-check opacity-75 text-info fs-tiny"></i>
+                  <span class="text-white-50">สถานะ:</span>
+                  <span id="modalStatusBadgeHeader" class="badge bg-warning text-dark px-2 py-0.5 fw-semibold" style="font-size: 0.78rem;">รอเจ้าหน้าที่ DI</span>
+                </div>
+              </div>
             </div>
           </div>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close btn-close-white review-modal-close-btn" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
 
         <!-- Modal Body (The Exact 2-Column Layout of Picture 1) -->
-        <div class="modal-body p-2 p-sm-3 p-md-4 bg-light">
+        <div class="modal-body review-modal-body bg-light">
 
           <div class="row g-4">
 
@@ -1129,7 +1228,7 @@
         </div>
 
         <!-- Modal Footer -->
-        <div class="modal-footer bg-white p-3 d-flex justify-content-between">
+        <div class="modal-footer review-modal-footer bg-white d-flex justify-content-between">
           <div>
             <span class="badge bg-light text-dark border p-2 fs-7">
               <i class="ti tabler-shield-check text-success me-1"></i>สถานะปัจจุบัน:
@@ -1233,8 +1332,8 @@
           {
             step_name: '2. HA Review',
             title: 'เจ้าหน้าที่ควบคุมเอกสาร (DI / DCC)',
-            approver_name: 'คุณสมศรี เจริญสุข',
-            approver_role: 'Document Controller (DCC / HA)',
+            approver_name: 'คุณทัศนีย์ น้อยบัว',
+            approver_role: 'Document Controller (DCC / DI)',
             timestamp: 'กำลังดำเนินการ',
             status: 'In Progress',
             comment: 'ตรวจสอบความถูกต้องและรูปแบบเอกสาร'
@@ -1242,7 +1341,7 @@
           {
             step_name: '3. QMR Approval',
             title: 'ตัวแทนฝ่ายบริหารคุณภาพ (QMR)',
-            approver_name: 'คุณพิชัย ธรรมรักษา',
+            approver_name: 'คุณกัลยา พูลศิริ / คุณกิตติพัฒน์ มานุช',
             approver_role: 'Quality Management Representative (QMR)',
             timestamp: '-',
             status: 'Pending',
@@ -1251,7 +1350,7 @@
           {
             step_name: '4. CEO Approval',
             title: 'ประธานเจ้าหน้าที่บริหาร (CEO)',
-            approver_name: 'คุณธีระชัย พัฒนกุล',
+            approver_name: 'คุณธวัชชัย วรวงศ์',
             approver_role: 'Chief Executive Officer (CEO)',
             timestamp: '-',
             status: 'Pending',

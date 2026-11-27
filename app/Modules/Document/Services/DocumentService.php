@@ -104,7 +104,8 @@ class DocumentService
 
         $docCode = trim($darRecord['doc_code'] ?? '');
         $docName = trim($darRecord['doc_name'] ?? '');
-        $newRev = trim($darRecord['rev_no'] ?? '00');
+        $rawRev = trim($darRecord['rev_no'] ?? '');
+        $newRev = (!empty($rawRev) && $rawRev !== '-') ? $rawRev : '00';
         $actionType = $darRecord['action_type'] ?? '';
         $darNo = $darRecord['dar_no'] ?? '-';
         $department = $darRecord['department'] ?? 'DCC';
@@ -204,7 +205,7 @@ class DocumentService
                 'standard' => $darRecord['related_qms_code'] ?? 'ISO 9001:2026',
                 'file_name' => $fileName ?: ($docCode . '-Rev' . $newRev . '.pdf'),
                 'file_size' => $fileSize,
-                'file_url' => $darRecord['file_url'] ?? null,
+                'file_url' => !empty($darRecord['file_url']) ? (parse_url($darRecord['file_url'], PHP_URL_PATH) ?: $darRecord['file_url']) : null,
                 'description' => $changeDesc ?: "ขึ้นทะเบียนประกาศใช้เอกสารฉบับแก้ไข Rev.{$newRev} ตามคำขอ DAR No. {$darNo}",
                 'updated_at' => now(),
             ]

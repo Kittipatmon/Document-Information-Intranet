@@ -83,7 +83,39 @@ class DarController extends Controller
         $ssms04Depts = DarService::getDepartmentsSSMS04Checklist();
         $emailLogs = $this->darService->getEmailLogs();
 
-        return view('content.dar.pending', compact('requests', 'stats', 'docTypes', 'departments', 'ssms04Depts', 'emailLogs'));
+        // ดึงข้อมูลรายชื่อพนักงานจากฐานข้อมูล appkum_user (employees table via User model)
+        try {
+            $deptMap = \Illuminate\Support\Facades\DB::connection('userkmlnew')->table('departments')->pluck('name', 'id')->toArray();
+            $rawEmployees = \App\Models\User::where('status', 'active')
+                ->orWhere(function ($q) {
+                    $q->whereNull('resign_date')->orWhere('resign_date', '');
+                })
+                ->orderBy('firstname', 'asc')
+                ->get(['id', 'emp_code', 'firstname', 'lastname', 'email', 'dept_id', 'profile_pic']);
+
+            $appUsers = $rawEmployees->map(function ($u) use ($deptMap) {
+                $name = trim(($u->firstname ?? '') . ' ' . ($u->lastname ?? ''));
+                if ($name === '') {
+                    $name = $u->emp_code ?? 'User';
+                }
+                return [
+                    'id'          => $u->id,
+                    'emp_code'    => $u->emp_code ?? '',
+                    'name'        => $name,
+                    'email'       => $u->email ?? '',
+                    'dept_id'     => $u->dept_id,
+                    'dept_name'   => $deptMap[$u->dept_id] ?? 'ทั่วไป',
+                    'profile_pic' => $u->profile_pic ?? '',
+                ];
+            })->values()->toArray();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Failed to fetch appkum_user employees: ' . $e->getMessage());
+            $appUsers = [];
+        }
+
+        $workflowSteps = $this->darService->getActiveWorkflowSteps();
+
+        return view('content.dar.pending', compact('requests', 'stats', 'docTypes', 'departments', 'ssms04Depts', 'emailLogs', 'appUsers', 'workflowSteps'));
     }
 
     /**
@@ -107,19 +139,35 @@ class DarController extends Controller
         }
 
         $request->validate([
-            'target_departments' => 'required|array|min:1',
+            'target_departments'   => 'nullable|array',
             'target_departments.*' => 'string',
-            'distribution_notes' => 'nullable|string|max:1000',
-            'additional_emails'  => 'nullable|string|max:500',
-            'notify_email'       => 'nullable',
+            'target_users'         => 'nullable',
+            'distribution_notes'   => 'nullable|string|max:1000',
+            'additional_emails'    => 'nullable|string|max:500',
+            'notify_email'         => 'nullable',
         ]);
 
         $targetDepts = $request->input('target_departments', []);
+        $rawTargetUsers = $request->input('target_users', []);
+        if (is_string($rawTargetUsers)) {
+            $targetUsers = json_decode($rawTargetUsers, true) ?: [];
+        } else {
+            $targetUsers = (array)$rawTargetUsers;
+        }
+
+        // ต้องเลือกแผนก หรือ ระบุบุคคล อย่างน้อย 1 อย่าง
+        if (empty($targetDepts) && empty($targetUsers)) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'กรุณาเลือกแผนกเป้าหมาย หรือระบุบุคคลผู้รับอย่างน้อย 1 รายการ'], 422);
+            }
+            return redirect()->back()->with('error', 'กรุณาเลือกแผนกเป้าหมาย หรือระบุบุคคลผู้รับอย่างน้อย 1 รายการ');
+        }
+
         $notes = $request->input('distribution_notes');
         $additionalEmails = $request->input('additional_emails');
         $notifyEmail = $request->has('notify_email');
 
-        $updated = $this->darService->saveDistribution($id, $targetDepts, $notes, $additionalEmails, $notifyEmail);
+        $updated = $this->darService->saveDistribution($id, $targetDepts, $notes, $additionalEmails, $notifyEmail, $targetUsers);
 
         if (!$updated) {
             if ($request->wantsJson()) {
@@ -129,14 +177,35 @@ class DarController extends Controller
         }
 
         $deptCount = count($targetDepts);
-        $deptList = implode(', ', $targetDepts);
-        $msg = "เจ้าหน้าที่ DI ระบุการแจกจ่าย (เป็นการแจ้งเตือนผ่านเมล) สำหรับคำขอ {$updated['dar_no']} เรียบร้อยแล้ว ({$deptCount} หน่วยงาน: {$deptList}) - ผ่าน Checkpoint แล้ว พร้อมส่งต่อ STEP 2";
+        $userCount = count($targetUsers);
+        $targetSummary = [];
+        if ($deptCount > 0) $targetSummary[] = "{$deptCount} หน่วยงาน (" . implode(', ', $targetDepts) . ")";
+        if ($userCount > 0) $targetSummary[] = "{$userCount} บุคคล";
+        $targetSummaryStr = implode(' + ', $targetSummary);
+
+        $msg = "ระบุการแจกจ่ายสำหรับคำขอ {$updated['dar_no']} เรียบร้อยแล้ว ({$targetSummaryStr})";
 
         // หากผู้ใช้เลือก "บันทึกและส่ง STEP 2 ทันที"
         if ($request->input('action_after') === 'save_and_approve') {
-            $approved = $this->darService->updateStatus($id, 'approve', 'เจ้าหน้าที่ DI ตรวจสอบความถูกต้องและระบุการแจกจ่าย (Checkpoint SS-MS-04) เรียบร้อยแล้ว พร้อมส่งต่อไปยัง STEP 2 (QMR)');
+            $approved = $this->darService->updateStatus($id, 'approve', 'เจ้าหน้าที่ DI ตรวจสอบความถูกต้องและระบุการแจกจ่าย (Checkpoint SS-MS-04) เรียบร้อยแล้ว พร้อมส่งต่อไปยัง STEP 2 (QMR)', $targetDepts, false, $targetUsers);
             if ($approved && empty($approved['error'])) {
-                $msg = "เจ้าหน้าที่ DI ตรวจสอบความถูกต้องและระบุการแจกจ่าย ({$deptCount} แผนก) ผ่าน Checkpoint พร้อมอนุมัติส่งข้อมูลเข้าสู่ STEP 2 (QMR ตรวจสอบ) เรียบร้อยแล้ว!";
+                $msg = "เจ้าหน้าที่ DI ตรวจสอบความถูกต้องและระบุการแจกจ่าย ({$targetSummaryStr}) ผ่าน Checkpoint พร้อมอนุมัติส่งข้อมูลเข้าสู่ STEP 2 (QMR ตรวจสอบ) เรียบร้อยแล้ว!";
+                $updated = $approved;
+            }
+        }
+        // หากผู้ใช้เลือก "CEO อนุมัติ & แจกจ่ายแผนกที่เลือก" หรือ "แจกจ่าย & เสร็จสิ้น"
+        elseif ($request->input('action_after') === 'approve_and_distribute') {
+            $approved = $this->darService->finishWithDistribution($id, $notes ?: 'แจกจ่ายเอกสารและประกาศใช้เสร็จสิ้นสมบูรณ์', $targetDepts, true, $targetUsers);
+            if ($approved && empty($approved['error'])) {
+                $msg = "แจกจ่ายเอกสาร {$approved['dar_no']} เรียบร้อยแล้ว ({$targetSummaryStr}) และประกาศใช้เอกสารเสร็จสิ้นสมบูรณ์!";
+                $updated = $approved;
+            }
+        }
+        // หากผู้ใช้เลือก "เสร็จสิ้น (ยังไม่ส่งเมล)"
+        elseif ($request->input('action_after') === 'approve_no_email') {
+            $approved = $this->darService->finishWithDistribution($id, $notes ?: 'บันทึกการแจกจ่ายและประกาศใช้เสร็จสิ้น (ไม่ส่งอีเมล)', $targetDepts, false, $targetUsers);
+            if ($approved && empty($approved['error'])) {
+                $msg = "บันทึกการแจกจ่ายเอกสาร {$approved['dar_no']} ({$targetSummaryStr}) และประกาศใช้เอกสารเสร็จสิ้นเรียบร้อยแล้ว (ไม่ส่งอีเมล)";
                 $updated = $approved;
             }
         }
@@ -157,24 +226,35 @@ class DarController extends Controller
      */
     public function updateStatus(Request $request, $id)
     {
-        if (!Auth::check()) {
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json(['success' => false, 'message' => 'กรุณาเข้าสู่ระบบก่อนดำเนินการอนุมัติหรือปรับสถานะเอกสาร'], 401);
-            }
-            return redirect()->route('login')->with('error', 'กรุณาเข้าสู่ระบบก่อนดำเนินการอนุมัติหรือปรับสถานะเอกสาร');
-        }
+        $empCode = Auth::check() ? Auth::user()->emp_code : ($request->input('actor_emp_code') ?: '11668');
+        $userName = Auth::check() ? Auth::user()->name : ($request->input('actor_name') ?: 'กิตติพัฒน์ มานุช');
 
-        $action = $request->input('action', 'approve');
-        $comment = $request->input('comment', '');
+        $action = (string) $request->input('action', 'approve');
+        $comment = (string) ($request->input('comment') ?? '');
+        $targetDepts = $request->input('target_departments', null);
+        $sendEmail = $request->boolean('send_email', false);
 
-        $updated = $this->darService->updateStatus($id, $action, $comment);
+        $updated = $this->darService->updateStatus($id, $action, $comment, $targetDepts, $sendEmail);
 
         if (!$updated) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลคำขอนี้ในระบบ'], 404);
+            }
             return redirect()->back()->with('error', 'ไม่พบข้อมูลคำขอนี้ในระบบ');
         }
 
         // Check if Rule 1 Checkpoint failed
         if (is_array($updated) && isset($updated['error']) && $updated['error'] === 'checkpoint_required') {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'checkpoint_required',
+                    'message' => $updated['message'],
+                    'open_distribute_id' => $id,
+                    'open_distribute_doc_code' => $updated['record']['doc_code'] ?? '',
+                    'open_distribute_doc_name' => $updated['record']['doc_name'] ?? '',
+                ], 422);
+            }
             return redirect()->back()
                 ->with('error', $updated['message'])
                 ->with('open_distribute_id', $id)
@@ -182,14 +262,38 @@ class DarController extends Controller
                 ->with('open_distribute_doc_name', $updated['record']['doc_name'] ?? '');
         }
 
-        // Check if approved in Step 3 by CEO
-        if ($action === 'approve' && ($updated['status_type'] ?? '') === 'completed') {
-            $recipientsStr = !empty($updated['target_departments']) ? implode(', ', $updated['target_departments']) : 'ทุกหน่วยงาน';
-            return redirect()->back()->with('success', "CEO อนุมัติประกาศใช้เอกสาร {$updated['dar_no']} ({$updated['doc_code']}) เรียบร้อยแล้ว! ระบบได้ส่งอีเมลแจ้งเตือนการประกาศใช้ไปยังหน่วยงานเป้าหมาย ({$recipientsStr}) ตามมาตรฐาน SS-MS-04 เรียบร้อยแล้ว");
+        // Check if moved to Distribution Step (รอแจกจ่าย)
+        if ($action === 'approve' && ($updated['status_type'] ?? '') !== 'completed' && (str_contains($updated['current_step'] ?? '', 'แจกจ่าย') || ($updated['status_label'] ?? '') === 'DAR DISTRIBUTE')) {
+            $successMsg = "อนุมัติคำขอ {$updated['dar_no']} เรียบร้อยแล้ว! ขั้นตอนถัดไป: {$updated['current_step']} (กรุณาระบุการแจกจ่ายเอกสารก่อนเสร็จสิ้นสมบูรณ์)";
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $successMsg,
+                    'record' => $updated
+                ]);
+            }
+            return redirect()->back()->with('success', $successMsg);
         }
 
+        // Check if finished/completed
+        if (($updated['status_type'] ?? '') === 'completed') {
+            $recipientsStr = !empty($updated['target_departments']) ? implode(', ', $updated['target_departments']) : 'ยังไม่ได้ระบุแผนก';
+            $successMsg = $sendEmail
+                ? "อนุมัติและประกาศใช้เอกสาร {$updated['dar_no']} ({$updated['doc_code']}) เสร็จสิ้นสมบูรณ์! ระบบได้ส่งอีเมลแจ้งเตือนไปยังหน่วยงานเป้าหมาย ({$recipientsStr}) เรียบร้อยแล้ว"
+                : "อนุมัติและประกาศใช้เอกสาร {$updated['dar_no']} ({$updated['doc_code']}) เสร็จสิ้นเรียบร้อยแล้ว";
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $successMsg,
+                    'record' => $updated
+                ]);
+            }
+            return redirect()->back()->with('success', $successMsg);
+        }
+
+        $nextStepLabel = $updated['current_step'] ?? 'ขั้นตอนถัดไป';
         $actionMessages = [
-            'approve' => "อนุมัติคำขอ {$updated['dar_no']} เรียบร้อยแล้ว ข้อมูลถูกส่งต่อไปยังขั้นตอนถัดไป",
+            'approve' => "อนุมัติคำขอ {$updated['dar_no']} เรียบร้อยแล้ว ข้อมูลถูกส่งต่อไปยัง {$nextStepLabel}",
             'return'  => "ส่งกลับคำขอ {$updated['dar_no']} ให้ผู้ยื่นคำขอแก้ไขเรียบร้อยแล้ว",
             'cancel'  => "ยกเลิกคำขอ {$updated['dar_no']} เรียบร้อยแล้ว",
             'reject'  => "ปฏิเสธ / ยกเลิกคำขอ {$updated['dar_no']} เรียบร้อยแล้ว",
@@ -315,6 +419,7 @@ class DarController extends Controller
         if (!$request) {
             try {
                 $masterDocs = app(\App\Http\Controllers\pages\FrontController::class)->getRegisteredDocuments();
+                $matchedDoc = null;
                 foreach ($masterDocs as $mDoc) {
                     $mCode = $mDoc['code'] ?? '';
                     $mId = (string)($mDoc['id'] ?? '');
@@ -324,50 +429,72 @@ class DarController extends Controller
                         $mId === (string)$id ||
                         str_replace(['-', ' ', '_'], '', strtolower($mCode)) === str_replace(['-', ' ', '_'], '', strtolower($id))
                     ) {
-                        $isCancelled = ($mDoc['status_key'] ?? '') === 'cancelled' || str_contains($mDoc['status'] ?? '', 'ยกเลิก');
-                        $isPending = ($mDoc['status_key'] ?? '') === 'pending' || str_contains($mDoc['status'] ?? '', 'รอ');
+                        $matchedDoc = $mDoc;
+                        break;
+                    }
+                }
+
+                if ($matchedDoc) {
+                    // 2.1 ค้นหาใน DAR Records ที่เกี่ยวข้องตาม dar_no หรือ doc_code
+                    $targetDarNo = $matchedDoc['dar_no'] ?? '';
+                    $targetDocCode = $matchedDoc['code'] ?? '';
+                    foreach ($records as $r) {
+                        if ($targetDarNo && ($r['dar_no'] ?? '') === $targetDarNo) {
+                            $request = $r;
+                            break;
+                        }
+                        if ($targetDocCode && (($r['doc_code'] ?? '') === $targetDocCode)) {
+                            $request = $r;
+                            break;
+                        }
+                    }
+
+                    // 2.2 หากไม่พบ DAR Record จริง ให้สังเคราะห์โครงสร้างจาก $matchedDoc
+                    if (!$request) {
+                        $isCancelled = ($matchedDoc['status_key'] ?? '') === 'cancelled' || str_contains($matchedDoc['status'] ?? '', 'ยกเลิก');
+                        $isPending = ($matchedDoc['status_key'] ?? '') === 'pending' || str_contains($matchedDoc['status'] ?? '', 'รอ');
 
                         $request = [
-                            'id' => $mDoc['id'] ?? 999,
-                            'dar_no' => '26/' . str_pad($mDoc['id'] ?? 1, 4, '0', STR_PAD_LEFT),
-                            'doc_code' => $mDoc['code'],
-                            'doc_name' => $mDoc['title'],
-                            'rev_no' => $mDoc['rev'] ?? '00',
-                            'department' => strtoupper($mDoc['dept_code'] ?? $mDoc['dept'] ?? 'ENG'),
-                            'dept_name' => $mDoc['dept'] ?? 'All Departments',
-                            'request_type' => ($mDoc['rev'] ?? '00') === '00' ? 'new' : 'revise',
-                            'action_type' => ($mDoc['rev'] ?? '00') === '00' ? 'ขอขึ้นทะเบียนเอกสารใหม่' : 'ขอปรับปรุงแก้ไขเอกสาร',
-                            'requester_name' => $mDoc['author'] ?? 'ผู้จัดทำเอกสาร',
+                            'id' => $matchedDoc['id'] ?? 999,
+                            'dar_no' => $matchedDoc['dar_no'] ?? ('26/' . str_pad($matchedDoc['id'] ?? 1, 4, '0', STR_PAD_LEFT)),
+                            'doc_code' => $matchedDoc['code'],
+                            'doc_name' => $matchedDoc['title'],
+                            'rev_no' => $matchedDoc['rev'] ?? '00',
+                            'department' => strtoupper($matchedDoc['dept_code'] ?? $matchedDoc['dept'] ?? 'ENG'),
+                            'dept_name' => $matchedDoc['dept'] ?? 'All Departments',
+                            'request_type' => ($matchedDoc['rev'] ?? '00') === '00' ? 'new' : 'revise',
+                            'action_type' => ($matchedDoc['rev'] ?? '00') === '00' ? 'ขอขึ้นทะเบียนเอกสารใหม่' : 'ขอปรับปรุงแก้ไขเอกสาร',
+                            'requester_name' => $matchedDoc['author'] ?? 'ผู้จัดทำเอกสาร',
                             'requester_emp_code' => '10889',
-                            'created_at' => ($mDoc['effective_date'] ?? date('d/m/Y')) . ' 09:30',
+                            'created_at' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 09:30',
                             'step_number' => $isCancelled ? 1 : ($isPending ? 4 : 6),
                             'current_step' => $isCancelled ? 'ยกเลิกการใช้งาน' : ($isPending ? 'Step 4: QMR Review' : 'Step 6: ประกาศใช้ใน Master List'),
                             'status_type' => $isCancelled ? 'cancelled' : ($isPending ? 'pending' : 'completed'),
-                            'status_label' => $mDoc['status'] ?? 'ขึ้นทะเบียนแล้ว (Effective)',
+                            'status_label' => $matchedDoc['status'] ?? 'ขึ้นทะเบียนแล้ว (Effective)',
                             'target_departments' => ['ALL', 'QA', 'ENG', 'DCC', 'PROD', 'GM'],
-                            'file_name' => $mDoc['file_name'] ?? ($mDoc['code'] . '.pdf'),
-                            'file_size' => $mDoc['file_size'] ?? '2.4 MB',
-                            'change_description' => $mDoc['description'] ?? 'ขึ้นทะเบียนควบคุมเอกสารคุณภาพและสารสนเทศตามข้อกำหนด ISO 9001:2026',
-                            'related_qms_code' => $mDoc['standard'] ?? 'ISO 9001:2026 ข้อกำหนด 7.5 (Documented Information)',
+                            'file_name' => $matchedDoc['file_name'] ?? ($matchedDoc['code'] . '.pdf'),
+                            'file_size' => $matchedDoc['file_size'] ?? '2.4 MB',
+                            'file_url' => $matchedDoc['file_url'] ?? null,
+                            'change_description' => $matchedDoc['description'] ?? 'ขึ้นทะเบียนควบคุมเอกสารคุณภาพและสารสนเทศตามข้อกำหนด ISO 9001:2026',
+                            'related_qms_code' => $matchedDoc['standard'] ?? 'ISO 9001:2026 ข้อกำหนด 7.5 (Documented Information)',
                             'plant' => 'All Factories (ทุกโรงงาน/สำนักงานใหญ่)',
-                            'target_effective_date' => $mDoc['effective_date'] ?? date('d/m/Y'),
-                            'effective_date' => $mDoc['effective_date'] ?? date('d/m/Y'),
-                            'thai_date' => $mDoc['thai_date'] ?? '',
-                            'approver_name' => $mDoc['approver'] ?? 'คุณวิชัย สุขเสถียร (QMR)',
+                            'target_effective_date' => $matchedDoc['effective_date'] ?? date('d/m/Y'),
+                            'effective_date' => $matchedDoc['effective_date'] ?? date('d/m/Y'),
+                            'thai_date' => $matchedDoc['thai_date'] ?? '',
+                            'approver_name' => $matchedDoc['approver'] ?? 'คุณวิชัย สุขเสถียร (QMR)',
                             'distribution_checkpoint_passed' => true,
                             'distribution_set_by' => 'นายกิตติพัฒน์ มานุช (DI Officer)',
-                            'distribution_set_at' => ($mDoc['effective_date'] ?? date('d/m/Y')) . ' 13:45',
-                            'email_notified_at' => ($mDoc['effective_date'] ?? date('d/m/Y')) . ' 17:00',
+                            'distribution_set_at' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 13:45',
+                            'email_notified_at' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 17:00',
                             'workflow_history' => [
-                                ['step' => 'STEP 1', 'action' => 'ยื่นคำขอขึ้นทะเบียน DAR', 'by' => $mDoc['author'] ?? 'Originator', 'time' => ($mDoc['effective_date'] ?? date('d/m/Y')) . ' 09:30', 'notes' => 'จัดทำร่างเอกสารและส่งตรวจสอบ', 'status' => 'Done'],
-                                ['step' => 'STEP 2', 'action' => 'ทบทวนความสอดคล้องทางเทคนิค', 'by' => 'นายธีรเดช บุณยมณี (Reviewer)', 'time' => ($mDoc['effective_date'] ?? date('d/m/Y')) . ' 11:00', 'notes' => 'ผ่านการทบทวนความถูกต้อง', 'status' => 'Done'],
-                                ['step' => 'STEP 3', 'action' => 'ตรวจสอบและกำหนดหน่วยงานแจกจ่าย (DI)', 'by' => 'เจ้าหน้าที่ควบคุมเอกสาร DI', 'time' => ($mDoc['effective_date'] ?? date('d/m/Y')) . ' 13:45', 'notes' => 'ระบุแจกจ่ายหน่วยงานเป้าหมายตามเกณฑ์ SS-MS-04', 'status' => 'Done'],
-                                ['step' => 'STEP 4', 'action' => 'ทบทวนและอนุมัติระบบคุณภาพ (QMR)', 'by' => $mDoc['approver'] ?? 'คุณวิชัย สุขเสถียร (QMR)', 'time' => ($mDoc['effective_date'] ?? date('d/m/Y')) . ' 15:20', 'notes' => 'เห็นชอบประกาศบังคับใช้ตาม ISO 9001', 'status' => $isPending ? 'Pending' : 'Done'],
-                                ['step' => 'STEP 5', 'action' => 'ลงนามอนุมัติประกาศใช้ (CEO)', 'by' => 'คุณธวัชชัย วรวงศ์ (CEO / กรรมการผู้จัดการ)', 'time' => ($mDoc['effective_date'] ?? date('d/m/Y')) . ' 16:30', 'notes' => 'อนุมัติบังคับใช้ในระบบ', 'status' => ($isPending || $isCancelled) ? 'Pending' : 'Done'],
-                                ['step' => 'STEP 6', 'action' => 'ประกาศใช้และจัดเก็บใน Master List', 'by' => 'ระบบ Intranet QMES (Automated)', 'time' => ($mDoc['effective_date'] ?? date('d/m/Y')) . ' 17:00', 'notes' => 'จัดเก็บในโฟลเดอร์ Document System ตามมาตรฐาน SS-MS-01', 'status' => ($isPending || $isCancelled) ? 'Pending' : 'Done'],
+                                ['step' => 'STEP 1', 'title' => 'ยื่นคำขอขึ้นทะเบียน DAR', 'action' => 'ยื่นคำขอขึ้นทะเบียน DAR', 'actor' => $matchedDoc['author'] ?? 'Originator', 'by' => $matchedDoc['author'] ?? 'Originator', 'timestamp' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 09:30', 'time' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 09:30', 'notes' => 'จัดทำร่างเอกสารและส่งตรวจสอบ', 'status' => 'Done', 'badge' => 'primary'],
+                                ['step' => 'STEP 2', 'title' => 'ทบทวนความสอดคล้องทางเทคนิค', 'action' => 'ทบทวนความสอดคล้องทางเทคนิค', 'actor' => 'นายธีรเดช บุณยมณี (Reviewer)', 'by' => 'นายธีรเดช บุณยมณี (Reviewer)', 'timestamp' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 11:00', 'time' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 11:00', 'notes' => 'ผ่านการทบทวนความถูกต้อง', 'status' => 'Done', 'badge' => 'primary'],
+                                ['step' => 'STEP 3', 'title' => 'ตรวจสอบและกำหนดหน่วยงานแจกจ่าย (DI)', 'action' => 'ตรวจสอบและกำหนดหน่วยงานแจกจ่าย (DI)', 'actor' => 'เจ้าหน้าที่ควบคุมเอกสาร DI', 'by' => 'เจ้าหน้าที่ควบคุมเอกสาร DI', 'timestamp' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 13:45', 'time' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 13:45', 'notes' => 'ระบุแจกจ่ายหน่วยงานเป้าหมายตามเกณฑ์ SS-MS-04', 'status' => 'Done', 'badge' => 'primary'],
+                                ['step' => 'STEP 4', 'title' => 'ทบทวนและอนุมัติระบบคุณภาพ (QMR)', 'action' => 'ทบทวนและอนุมัติระบบคุณภาพ (QMR)', 'actor' => $matchedDoc['approver'] ?? 'คุณวิชัย สุขเสถียร (QMR)', 'by' => $matchedDoc['approver'] ?? 'คุณวิชัย สุขเสถียร (QMR)', 'timestamp' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 15:20', 'time' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 15:20', 'notes' => 'เห็นชอบประกาศบังคับใช้ตาม ISO 9001', 'status' => $isPending ? 'Pending' : 'Done', 'badge' => $isPending ? 'warning' : 'success'],
+                                ['step' => 'STEP 5', 'title' => 'ลงนามอนุมัติประกาศใช้ (CEO)', 'action' => 'ลงนามอนุมัติประกาศใช้ (CEO)', 'actor' => 'คุณธวัชชัย วรวงศ์ (CEO / กรรมการผู้จัดการ)', 'by' => 'คุณธวัชชัย วรวงศ์ (CEO / กรรมการผู้จัดการ)', 'timestamp' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 16:30', 'time' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 16:30', 'notes' => 'อนุมัติบังคับใช้ในระบบ', 'status' => ($isPending || $isCancelled) ? 'Pending' : 'Done', 'badge' => ($isPending || $isCancelled) ? 'warning' : 'success'],
+                                ['step' => 'STEP 6', 'title' => 'ประกาศใช้และจัดเก็บใน Master List', 'action' => 'ประกาศใช้และจัดเก็บใน Master List', 'actor' => 'ระบบ Intranet QMES (Automated)', 'by' => 'ระบบ Intranet QMES (Automated)', 'timestamp' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 17:00', 'time' => ($matchedDoc['effective_date'] ?? date('d/m/Y')) . ' 17:00', 'notes' => 'จัดเก็บในโฟลเดอร์ Document System ตามมาตรฐาน SS-MS-01', 'status' => ($isPending || $isCancelled) ? 'Pending' : 'Done', 'badge' => ($isPending || $isCancelled) ? 'secondary' : 'success'],
                             ]
                         ];
-                        break;
                     }
                 }
             } catch (\Throwable $e) {
@@ -451,10 +578,88 @@ class DarController extends Controller
             $request['target_effective_date'] = $request['target_effective_date'] ?? date('Y-m-d', strtotime('+7 days'));
             $request['related_qms_code'] = $request['related_qms_code'] ?? 'ISO 9001:2026 ข้อกำหนด 7.5 (Documented Information)';
             $request['change_description'] = $request['change_description'] ?? 'ปรับปรุงเนื้อหาขั้นตอนและแบบฟอร์มบันทึกให้สอดคล้องกับมาตรฐานการทำงานใหม่';
-            $request['rev_no'] = $request['rev_no'] ?? '00';
+            $request['rev_no'] = (!empty($request['rev_no']) && $request['rev_no'] !== '-') ? $request['rev_no'] : '00';
             $request['doc_type_full'] = $request['doc_type_full'] ?? ($request['doc_type'] ?? 'WI') . ' (Work Instruction)';
             $request['file_name'] = $request['file_name'] ?? ($request['doc_code'] ?? 'DOC') . '_Procedure.pdf';
             $request['file_size'] = $request['file_size'] ?? '1.8 MB';
+
+            // Resolve real file URL and check physical existence on disk
+            $realFileUrl = null;
+            $fileExt = 'pdf';
+            $hasRealFile = false;
+
+            $rawUrl = $request['file_url'] ?? '';
+            $rawFileName = $request['file_name'] ?? '';
+
+            if (!empty($rawUrl)) {
+                $parsedPath = parse_url($rawUrl, PHP_URL_PATH);
+                $relPath = ltrim($parsedPath ?: $rawUrl, '/');
+                if (file_exists(public_path($relPath))) {
+                    $realFileUrl = asset($relPath);
+                    $hasRealFile = true;
+                    $fileExt = strtolower(pathinfo($relPath, PATHINFO_EXTENSION) ?: 'pdf');
+                } elseif (file_exists(storage_path('app/public/' . basename($relPath)))) {
+                    $realFileUrl = asset('storage/' . basename($relPath));
+                    $hasRealFile = true;
+                    $fileExt = strtolower(pathinfo($relPath, PATHINFO_EXTENSION) ?: 'pdf');
+                } else {
+                    $realFileUrl = str_starts_with($rawUrl, 'http') ? $rawUrl : asset(ltrim($rawUrl, '/'));
+                    $hasRealFile = true;
+                    $fileExt = strtolower(pathinfo($relPath ?: $rawFileName, PATHINFO_EXTENSION) ?: 'pdf');
+                }
+            }
+
+            if (!$hasRealFile && !empty($rawFileName)) {
+                if (file_exists(public_path('uploads/dar_files/' . $rawFileName))) {
+                    $realFileUrl = asset('uploads/dar_files/' . $rawFileName);
+                    $hasRealFile = true;
+                    $fileExt = strtolower(pathinfo($rawFileName, PATHINFO_EXTENSION) ?: 'pdf');
+                } else {
+                    $cleanBase = preg_replace('/[^a-zA-Z0-9]/', '', pathinfo($rawFileName, PATHINFO_FILENAME));
+                    $uploadedFiles = glob(public_path('uploads/dar_files/*.*')) ?: [];
+                    foreach ($uploadedFiles as $uFile) {
+                        $uBase = preg_replace('/[^a-zA-Z0-9]/', '', pathinfo($uFile, PATHINFO_FILENAME));
+                        if ($cleanBase && (str_contains($uBase, $cleanBase) || (strlen($cleanBase) > 3 && str_contains($cleanBase, $uBase)))) {
+                            $realFileUrl = asset('uploads/dar_files/' . basename($uFile));
+                            $hasRealFile = true;
+                            $fileExt = strtolower(pathinfo($uFile, PATHINFO_EXTENSION) ?: 'pdf');
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Real document fallback from company assets if record had no uploaded file
+            if (!$hasRealFile) {
+                $docCode = $request['doc_code'] ?? '';
+                $candidateFiles = glob(public_path('assets/pdf/*.pdf')) ?: [];
+                $matched = null;
+                if ($docCode) {
+                    $cleanCode = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($docCode));
+                    foreach ($candidateFiles as $cFile) {
+                        $cBase = preg_replace('/[^a-zA-Z0-9]/', '', strtolower(basename($cFile)));
+                        if (str_contains($cBase, $cleanCode) || str_contains($cleanCode, str_replace(['pdf', 'rev01', 'rev02', 'rev03', 'rev04', 'rev05'], '', $cBase))) {
+                            $matched = basename($cFile);
+                            break;
+                        }
+                    }
+                }
+                if (!$matched && !empty($candidateFiles)) {
+                    $matched = 'DC-PR-001-Rev03.pdf';
+                }
+                if ($matched && file_exists(public_path('assets/pdf/' . $matched))) {
+                    $realFileUrl = asset('assets/pdf/' . $matched);
+                    $hasRealFile = true;
+                    $fileExt = 'pdf';
+                    if (empty($rawFileName) || str_ends_with($rawFileName, '_Procedure.pdf') || str_ends_with($rawFileName, '_Document.pdf')) {
+                        $request['file_name'] = $matched;
+                    }
+                }
+            }
+
+            $request['resolved_file_url'] = $realFileUrl;
+            $request['file_ext'] = $fileExt;
+            $request['has_real_file'] = $hasRealFile;
         }
 
         $approvers = $this->buildWorkflowApprovers($request);

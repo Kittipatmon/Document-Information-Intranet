@@ -194,8 +194,8 @@
     },
     {
       "url": "/admin/workflow",
-      "name": "Workflow Config",
-      "icon": "menu-icon icon-base ti tabler-cards",
+      "name": "จัดการขั้นตอนการอนุมัติ",
+      "icon": "menu-icon icon-base ti tabler-git-branch",
       "slug": [
         "admin-workflow",
         "admin-workflow-builder"
@@ -208,6 +208,19 @@
       "slug": [
         "admin-audit-log",
         "admin-audit-retention"
+      ]
+    },
+    {
+      "url": "/admin/analytics",
+      "name": "สถิติการใช้งานเว็บไซต์",
+      "icon": "menu-icon icon-base ti tabler-chart-pie",
+      "slug": [
+        "admin-analytics",
+        "admin-analytics-export"
+      ],
+      "badge": [
+        "success",
+        "Active"
       ]
     },
     {

@@ -264,13 +264,13 @@
         {{-- Department Filter --}}
         <div class="d-flex align-items-center gap-1">
           <label class="small text-muted fw-semibold me-1">แผนก:</label>
-          <select id="calendarDeptFilter" class="form-select form-select-sm" style="width: 140px; font-size: 0.8rem;" onchange="renderCalendar()">
-            <option value="all">ทุกแผนก</option>
-            <option value="QC Production">QC Production</option>
-            <option value="QA Laboratory">QA Lab</option>
-            <option value="Maintenance">Maintenance</option>
-            <option value="LPS">LPS</option>
-            <option value="Electrical">Electrical</option>
+          <select id="calendarDeptFilter" class="form-select form-select-sm" style="min-width: 150px; font-size: 0.8rem;" onchange="onDeptFilterChange()">
+            <option value="all">ทุกแผนก (ทั้งหมด)</option>
+            @if(!empty($departments))
+              @foreach($departments as $dept)
+                <option value="{{ $dept }}">{{ $dept }}</option>
+              @endforeach
+            @endif
           </select>
         </div>
 
@@ -360,7 +360,7 @@
         <small class="text-muted">ตารางแสดงรอบการสอบเทียบตลอดทั้งปี 12 เดือน เพื่อช่วยให้เจ้าหน้าที่เตรียมส่งเครื่องมือได้ทันเวลา</small>
       </div>
       <div class="d-flex align-items-center gap-2">
-        <span class="badge bg-label-primary px-3 py-1.5 fw-bold" style="font-size: 0.8rem;">ปี พ.ศ. 2569 (2026)</span>
+        <span id="yearlyYearBadge" class="badge bg-label-primary px-3 py-1.5 fw-bold" style="font-size: 0.8rem;">ปี พ.ศ. 2569 (2026)</span>
       </div>
     </div>
     <div class="table-responsive w-100">
@@ -445,7 +445,7 @@
         </div>
       </div>
       <div class="modal-footer bg-light px-4 py-3 d-flex align-items-center justify-content-between">
-        <a href="{{ route('calibration-history') }}" class="btn btn-sm px-3 py-2 d-inline-flex align-items-center gap-2 shadow-sm" style="background: #1e3a8a; border: 1px solid #1e3a8a; border-radius: 8px; font-size: 0.85rem; color: #ffffff !important; font-weight: 600;">
+        <a href="{{ route('calibration-history') }}" id="btnViewHistoryCard" class="btn btn-sm px-3 py-2 d-inline-flex align-items-center gap-2 shadow-sm" style="background: #1e3a8a; border: 1px solid #1e3a8a; border-radius: 8px; font-size: 0.85rem; color: #ffffff !important; font-weight: 600;">
           <i class="ti tabler-file-text" style="color: #ffffff !important; font-size: 1rem;"></i>
           <span style="color: #ffffff !important;">ดูประวัติ QF-QA-04</span>
         </a>
@@ -461,81 +461,9 @@
 
 @section('page-script')
 <script>
-// Mock Calibration Schedule Data
-const calibrationEvents = [
-  {
-    id: 1,
-    date: '2026-10-01',
-    controlNo: 'EQ-MT-008',
-    toolName: 'Insulation Tester 1000V',
-    brand: 'Hioki IR4056',
-    department: 'Maintenance',
-    status: 'overdue',
-    statusLabel: 'เกินกำหนด',
-    calType: 'สอบเทียบภายใน (Internal Cal)',
-    remark: 'เกินกำหนดส่งสอบเทียบ กรุณาระงับใช้หรือรีบส่งตรวจสอบทันที'
-  },
-  {
-    id: 2,
-    date: '2026-10-08',
-    controlNo: 'KW-CAL-042',
-    toolName: 'Digital Caliper 150mm',
-    brand: 'Mitutoyo 500-196-30',
-    department: 'QC Production',
-    status: 'completed',
-    statusLabel: 'สอบเทียบแล้ว',
-    calType: 'ส่งแล็บภายนอก (NIMT)',
-    remark: 'ดำเนินการสอบเทียบและออกใบรับรองเรียบร้อยแล้ว'
-  },
-  {
-    id: 3,
-    date: '2026-10-14',
-    controlNo: 'KW-CAL-073',
-    toolName: 'Thickness Gauge 0-10mm',
-    brand: 'Peacock G-1M',
-    department: 'LPS',
-    status: 'due-soon',
-    statusLabel: 'ครบกำหนด',
-    calType: 'สอบเทียบภายใน (Internal Cal)',
-    remark: 'นัดหมายส่งเข้าห้องแล็บ QA ประจำโรงงาน'
-  },
-  {
-    id: 4,
-    date: '2026-10-25',
-    controlNo: 'EQ-QA-015',
-    toolName: 'Digital Torque Wrench 20-100 Nm',
-    brand: 'Tohnichi CEM100N3',
-    department: 'QA Laboratory',
-    status: 'due-soon',
-    statusLabel: 'ครบกำหนด',
-    calType: 'ส่งแล็บภายนอก (ISO 17025)',
-    remark: 'ติดต่อรับบริการกับห้องปฏิบัติการภายนอกที่ได้รับการรับรอง'
-  },
-  {
-    id: 5,
-    date: '2026-10-28',
-    controlNo: 'KW-CAL-104',
-    toolName: 'Earth Tester Spike 3-Wire',
-    brand: 'Kyoritsu 4105A',
-    department: 'Electrical',
-    status: 'due-soon',
-    statusLabel: 'ครบกำหนด',
-    calType: 'ส่งแล็บภายนอก (Third Party)',
-    remark: 'เตรียมเอกสารส่งสอบเทียบสเปกงาน Grounding'
-  },
-  {
-    id: 6,
-    date: '2026-11-15',
-    controlNo: 'EQ-QC-001',
-    toolName: 'Vernier Caliper 0-150mm',
-    brand: 'Mitutoyo 530-104',
-    department: 'QC Production',
-    status: 'upcoming',
-    statusLabel: 'ล่วงหน้า',
-    calType: 'ส่งแล็บภายนอก (NIMT)',
-    remark: 'แผนงานสอบเทียบรอบประจำปีถัดไป'
-  }
-];
+// Dynamic Calibration Schedule Data from Database & Storage
+const calibrationEvents = @json($calendarEvents ?? []);
+const yearlyTools = @json($yearlyTools ?? []);
 
 const thaiMonthNames = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -545,16 +473,26 @@ const thaiMonthNames = [
 let currentYear = 2026;
 let currentMonth = 9; // 0-indexed: 9 = October
 
+function onDeptFilterChange() {
+  renderCalendar();
+  if (!document.getElementById('calendarYearlyView').classList.contains('d-none')) {
+    renderYearlyView();
+  }
+}
+
 function renderCalendar() {
   const deptFilter = document.getElementById('calendarDeptFilter').value;
   const monthLabel = document.getElementById('currentMonthLabel');
-  monthLabel.textContent = `${thaiMonthNames[currentMonth]} ${currentYear}`;
+  if (monthLabel) {
+    monthLabel.textContent = `${thaiMonthNames[currentMonth]} ${currentYear}`;
+  }
 
   const firstDay = new Date(currentYear, currentMonth, 1).getDay(); // 0 = Sunday
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
 
   const gridBody = document.getElementById('calendarGridBody');
+  if (!gridBody) return;
   gridBody.innerHTML = '';
 
   let dateCounter = 1;
@@ -590,6 +528,7 @@ function renderCalendar() {
         if (ev.status === 'overdue') tagClass = 'event-overdue';
         else if (ev.status === 'upcoming') tagClass = 'event-upcoming';
         else if (ev.status === 'completed') tagClass = 'event-completed';
+        else if (ev.status === 'repair') tagClass = 'event-overdue';
 
         eventsHtml += `
           <div class="cal-event-tag ${tagClass}" onclick="openEventDetail(${ev.id})" title="${ev.controlNo}: ${ev.toolName} (${ev.department})">
@@ -701,6 +640,7 @@ function renderListView() {
       if (ev.status === 'overdue') statusBadge = '<span class="badge bg-danger">เกินกำหนด</span>';
       else if (ev.status === 'upcoming') statusBadge = '<span class="badge bg-info">ล่วงหน้า</span>';
       else if (ev.status === 'completed') statusBadge = '<span class="badge bg-success">สอบเทียบแล้ว</span>';
+      else if (ev.status === 'repair') statusBadge = '<span class="badge bg-warning text-dark">ส่งซ่อมบำรุง</span>';
 
       const [y, m, d] = ev.date.split('-');
       const formattedThaiDate = `${parseInt(d)} ${thaiMonthNames[parseInt(m) - 1]} ${y}`;
@@ -711,7 +651,7 @@ function renderListView() {
           <td><span class="text-primary fw-bold font-monospace">${ev.controlNo}</span></td>
           <td>
             <div class="fw-bold text-dark">${ev.toolName}</div>
-            <small class="text-muted">${ev.brand}</small>
+            <small class="text-muted">${ev.brand || '-'}</small>
           </td>
           <td><span class="badge bg-label-secondary">${ev.department}</span></td>
           <td><span class="small text-dark">${ev.calType}</span></td>
@@ -739,12 +679,18 @@ function changeMonth(delta) {
     currentYear++;
   }
   renderCalendar();
+  if (!document.getElementById('calendarYearlyView').classList.contains('d-none')) {
+    renderYearlyView();
+  }
 }
 
 function goToToday() {
   currentYear = 2026;
   currentMonth = 9; // October 2026
   renderCalendar();
+  if (!document.getElementById('calendarYearlyView').classList.contains('d-none')) {
+    renderYearlyView();
+  }
 }
 
 function switchView(viewType) {
@@ -797,27 +743,27 @@ function renderYearlyView() {
   if (!yearlyBody) return;
   yearlyBody.innerHTML = '';
 
-  const toolsMap = [
-    { controlNo: 'EQ-QC-001', name: 'Vernier Caliper 0-150mm', brand: 'Mitutoyo 530-104', dept: 'QC Production', interval: '1 ปี', dueMonth: 10, status: 'upcoming' },
-    { controlNo: 'EQ-QA-015', name: 'Digital Torque Wrench 20-100 Nm', brand: 'Tohnichi CEM100N3X15D', dept: 'QA Laboratory', interval: '6 เดือน', dueMonth: 9, status: 'due_soon' },
-    { controlNo: 'EQ-MT-008', name: 'Insulation Tester 1000V', brand: 'Kyoritsu 3005A', dept: 'Maintenance', interval: '1 ปี', dueMonth: 9, status: 'overdue' },
-    { controlNo: 'ICM-29', name: 'Digital Caliper 150mm', brand: 'Mitutoyo 500-196-30', dept: 'QC Production', interval: '1 ปี', dueMonth: 7, status: 'completed' },
-    { controlNo: 'KW-CAL-089', name: 'Digital Multimeter Fluke 179', brand: 'Fluke True RMS', dept: 'Electrical', interval: '1 ปี', dueMonth: 2, status: 'completed' },
-    { controlNo: 'KW-CAL-149', name: 'Torque Wrench 10-50 N.m', brand: 'Tohnichi DB50N-S', dept: 'Maintenance', interval: '1 ปี', dueMonth: 9, status: 'due_soon' },
-    { controlNo: 'EQ-QC-088', name: 'Dial Indicator 0-10mm', brand: 'Mitutoyo 2046S', dept: 'QA Laboratory', interval: '1 ปี', dueMonth: 9, status: 'repair' },
-  ];
+  const badge = document.getElementById('yearlyYearBadge');
+  if (badge) {
+    badge.textContent = `ปี พ.ศ. ${currentYear + 543} (${currentYear})`;
+  }
 
-  const filtered = toolsMap.filter(t => (deptFilter === 'all') || (t.dept === deptFilter));
+  const filtered = yearlyTools.filter(t => (deptFilter === 'all') || (t.dept === deptFilter));
+
+  if (filtered.length === 0) {
+    yearlyBody.innerHTML = `<tr><td colspan="16" class="text-center py-4 text-muted small">ไม่พบเครื่องมือวัดในแผนกที่เลือก</td></tr>`;
+    return;
+  }
 
   filtered.forEach(t => {
     let monthsHtml = '';
     for (let m = 0; m < 12; m++) {
-      let isDue = (t.dueMonth === m);
+      let isDue = (t.dueMonth === m) || (Array.isArray(t.dueMonths) && t.dueMonths.includes(m));
       let content = '<span class="text-muted" style="opacity:0.3;">-</span>';
       if (isDue) {
         if (t.status === 'overdue') {
           content = '<span class="badge bg-danger p-1" style="font-size:0.68rem;" title="เกินกำหนด">Overdue</span>';
-        } else if (t.status === 'completed') {
+        } else if (t.status === 'completed' || t.status === 'passed') {
           content = '<span class="badge bg-success p-1" style="font-size:0.68rem;" title="สอบเทียบแล้ว">Passed</span>';
         } else if (t.status === 'repair') {
           content = '<span class="badge bg-warning text-dark p-1" style="font-size:0.68rem;" title="ส่งซ่อม">Repair</span>';
@@ -825,15 +771,15 @@ function renderYearlyView() {
           content = '<span class="badge bg-primary p-1" style="font-size:0.68rem;" title="ตามแผนงาน">Plan</span>';
         }
       }
-      monthsHtml += `<td class="${m === 9 ? 'bg-light' : ''}">${content}</td>`;
+      monthsHtml += `<td class="${(m === currentMonth && currentYear === 2026) ? 'bg-light' : ''}">${content}</td>`;
     }
 
     yearlyBody.innerHTML += `
       <tr>
         <td class="text-start"><strong class="text-primary font-monospace">${t.controlNo}</strong></td>
         <td class="text-start">
-          <div class="fw-bold">${t.name}</div>
-          <small class="text-muted">${t.brand}</small>
+          <div class="fw-bold text-dark">${t.name}</div>
+          <small class="text-muted">${t.brand || '-'}</small>
         </td>
         <td><span class="badge bg-label-secondary">${t.dept}</span></td>
         <td><small>${t.interval}</small></td>
@@ -848,13 +794,16 @@ function openEventDetail(id) {
   if (!event) return;
 
   document.getElementById('detailControlNo').textContent = event.controlNo;
-  document.getElementById('detailToolName').textContent = `${event.toolName} (${event.brand})`;
+  document.getElementById('detailToolName').textContent = `${event.toolName}${event.brand && event.brand !== '-' ? ' (' + event.brand + ')' : ''}`;
   document.getElementById('detailDept').textContent = event.department;
 
-  const [y, m, d] = event.date.split('-');
-  document.getElementById('detailDueDate').textContent = `${parseInt(d)} ${thaiMonthNames[parseInt(m) - 1]} ${y}`;
-  document.getElementById('detailCalType').textContent = event.calType;
-  document.getElementById('detailRemark').textContent = event.remark;
+  if (event.date) {
+    const [y, m, d] = event.date.split('-');
+    document.getElementById('detailDueDate').textContent = `${parseInt(d)} ${thaiMonthNames[parseInt(m) - 1]} ${y}`;
+  }
+  document.getElementById('detailCalType').textContent = event.calType || 'ส่งแล็บภายนอก (ISO/IEC 17025)';
+  document.getElementById('detailInterval').textContent = event.interval || '1 ปี';
+  document.getElementById('detailRemark').textContent = event.remark || '-';
 
   const badgeEl = document.getElementById('detailStatusBadge');
   if (event.status === 'overdue') {
@@ -863,8 +812,15 @@ function openEventDetail(id) {
     badgeEl.innerHTML = '<span class="badge bg-info">แผนงานล่วงหน้า</span>';
   } else if (event.status === 'completed') {
     badgeEl.innerHTML = '<span class="badge bg-success">สอบเทียบแล้ว</span>';
+  } else if (event.status === 'repair') {
+    badgeEl.innerHTML = '<span class="badge bg-warning text-dark">ส่งซ่อมบำรุง</span>';
   } else {
     badgeEl.innerHTML = '<span class="badge bg-warning text-dark">ครบกำหนดเดือนนี้</span>';
+  }
+
+  const historyBtn = document.getElementById('btnViewHistoryCard');
+  if (historyBtn) {
+    historyBtn.href = "{{ route('calibration-history') }}?equipment_id=" + encodeURIComponent(event.controlNo);
   }
 
   const modal = new bootstrap.Modal(document.getElementById('modalEventDetail'));

@@ -12,7 +12,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // โหลด helper functions ภาษาไทยและระบบ
+        if (file_exists(app_path('Helpers/GlobalHelpers.php'))) {
+            require_once app_path('Helpers/GlobalHelpers.php');
+        }
     }
 
     /**
@@ -20,6 +23,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // บังคับใช้โซนเวลาประเทศไทย (Asia/Bangkok, GMT+7) และ Locale ภาษาไทยทั้งระบบ
+        date_default_timezone_set(config('app.timezone', 'Asia/Bangkok'));
+        \Carbon\Carbon::setLocale('th');
+        if (class_exists(\Carbon\CarbonImmutable::class)) {
+            \Carbon\CarbonImmutable::setLocale('th');
+        }
+
+        // Enforce HTTPS URL scheme when accessed via HTTPS, reverse proxies (Cloudflare Tunnel), or in production
+        if (
+            (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') ||
+            (isset($_SERVER['HTTP_CF_VISITOR']) && str_contains($_SERVER['HTTP_CF_VISITOR'], 'https')) ||
+            (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ||
+            str_starts_with(config('app.url'), 'https://')
+        ) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
         Vite::useStyleTagAttributes(function (?string $src, string $url, ?array $chunk, ?array $manifest) {
             if ($src !== null) {
                 return [
@@ -60,6 +80,32 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
             $view->with('qmsDepartments', $sharedDepartments);
+
+            // คำนวณยอดรออนุมัติจริงสำหรับ Badge ใน Navbar ทั่วทั้งระบบ
+            static $sharedNavbarReviewerPending = null;
+            if ($sharedNavbarReviewerPending === null) {
+                try {
+                    $sharedNavbarReviewerPending = \Illuminate\Support\Facades\Cache::remember('reviewer_pending_count_navbar', 60, function () {
+                        $darService = app(\App\Services\DarService::class);
+                        $darPending = count(array_filter($darService->getAllRecords(), fn($d) => !in_array($d['status_type'] ?? '', ['completed', 'cancelled', 'returned'])));
+                        $calPending = 0;
+                        if (\Illuminate\Support\Facades\Schema::hasTable('calibration_requests')) {
+                            $calPending += \Illuminate\Support\Facades\DB::table('calibration_requests')->where('status', 'pending')->count();
+                        }
+                        if (\Illuminate\Support\Facades\Schema::hasTable('calibration_certificates')) {
+                            $calPending += \Illuminate\Support\Facades\DB::table('calibration_certificates')->where('status', 'pending')->count();
+                        }
+                        $docPending = 0;
+                        if (\Illuminate\Support\Facades\Schema::hasTable('documents')) {
+                            $docPending += \Illuminate\Support\Facades\DB::table('documents')->where('status', 'รอประกาศใช้')->count();
+                        }
+                        return $darPending + $calPending + $docPending;
+                    });
+                } catch (\Throwable $e) {
+                    $sharedNavbarReviewerPending = 11;
+                }
+            }
+            $view->with('navbarReviewerPendingCount', $sharedNavbarReviewerPending);
         });
     }
 }

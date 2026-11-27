@@ -46,10 +46,43 @@ class ApprovalAuthority extends Model
     }
 
     /**
-     * นิยามขั้นตอนการอนุมัติมาตรฐานของระบบ DAR
+     * นิยามขั้นตอนการอนุมัติของระบบ (ดึงแบบไดนามิกจากตาราง workflow_steps ในฐานข้อมูล)
      */
     public static function getApprovalSteps(): array
     {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('workflow_steps')) {
+                $dbSteps = WorkflowStep::where('status', 'active')
+                    ->orderBy('sort_order')
+                    ->orderBy('step_no')
+                    ->get();
+
+                if ($dbSteps->isNotEmpty()) {
+                    $result = [];
+                    foreach ($dbSteps as $s) {
+                        $result[$s->step_code] = [
+                            'code'        => $s->step_code,
+                            'step_no'     => (int) $s->step_no,
+                            'name'        => $s->name,
+                            'name_en'     => $s->name_en ?? $s->name,
+                            'color'       => $s->color,
+                            'badge_class' => $s->badge_class,
+                            'icon'        => $s->icon,
+                            'desc'        => $s->description ?? '',
+                            'sla_days'    => (int) $s->sla_days,
+                            'can_approve' => (bool) $s->can_approve,
+                            'can_reject'  => (bool) $s->can_reject,
+                            'can_return'  => (bool) $s->can_return,
+                            'can_skip'    => (bool) $s->can_skip,
+                        ];
+                    }
+                    return $result;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fallback เมื่อยังไม่พร้อม
+        }
+
         return [
             'step1_di' => [
                 'code' => 'step1_di',

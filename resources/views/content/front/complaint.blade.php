@@ -92,6 +92,13 @@
       position: relative;
     }
 
+    .category-select-card .cat-content-wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-width: 0;
+    }
+
     .category-select-card:hover {
       border-color: #cbd5e1;
       transform: translateY(-2px);
@@ -156,13 +163,104 @@
       transform: scale(1.08);
     }
 
+    /* Mobile List Layout for Category Selection */
+    @media (max-width: 767.98px) {
+      #categoryCardsWrapper {
+        --bs-gutter-y: 0.5rem;
+      }
+
+      .category-select-card {
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding: 0.65rem 0.85rem !important;
+        border-radius: 10px !important;
+        min-height: 58px;
+        height: auto !important;
+      }
+
+      .category-select-card:hover {
+        transform: none !important;
+      }
+
+      .category-select-card .cat-content-wrap {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        flex-grow: 1;
+        padding-right: 0.65rem;
+      }
+
+      .category-select-card .cat-header-row {
+        margin-bottom: 0 !important;
+        gap: 0.65rem !important;
+        min-width: 0;
+        flex-grow: 1;
+      }
+
+      .category-select-card .category-icon-box {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        border-radius: 8px !important;
+        flex-shrink: 0;
+      }
+
+      .category-select-card .category-icon-box i {
+        font-size: 1.15rem !important;
+      }
+
+      .category-select-card .cat-mobile-text-wrap {
+        min-width: 0;
+        flex-grow: 1;
+      }
+
+      .category-select-card .cat-title {
+        font-size: 0.88rem !important;
+        font-weight: 600;
+        line-height: 1.3;
+        color: #1e293b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .category-select-card .cat-desc-mobile {
+        font-size: 0.72rem !important;
+        line-height: 1.25 !important;
+        color: #64748b !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 2px !important;
+      }
+
+      .category-select-card .cat-radio {
+        position: static !important;
+        margin: 0 !important;
+        flex-shrink: 0;
+        width: 1.2rem;
+        height: 1.2rem;
+        cursor: pointer;
+      }
+    }
+
     /* Stat Summary Cards */
+    #complaintStatCardsRow {
+      --bs-gutter-x: 0.75rem;
+      --bs-gutter-y: 0.75rem;
+    }
+
     .stat-filter-card {
       cursor: pointer;
-      border: 2px solid transparent;
-      transition: all 0.2s ease;
+      border: 2px solid transparent !important;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       position: relative;
       overflow: hidden;
+      border-radius: 12px;
+      height: 100% !important;
+      width: 100%;
+      user-select: none;
     }
 
     .stat-filter-card:hover {
@@ -172,28 +270,71 @@
 
     .stat-filter-card.active-pending {
       border-color: #ff9f43 !important;
-      box-shadow: 0 0 0 1px #ff9f43, 0 6px 16px rgba(255, 159, 67, 0.25) !important;
+      background-color: #fffaf0 !important;
+      box-shadow: 0 4px 16px rgba(255, 159, 67, 0.22) !important;
     }
 
     .stat-filter-card.active-in_progress {
       border-color: #0ea5e9 !important;
-      box-shadow: 0 0 0 1px #0ea5e9, 0 6px 16px rgba(14, 165, 233, 0.25) !important;
+      background-color: #f0f9ff !important;
+      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.22) !important;
     }
 
     .stat-filter-card.active-resolved {
       border-color: #28c76f !important;
-      box-shadow: 0 0 0 1px #28c76f, 0 6px 16px rgba(40, 199, 111, 0.25) !important;
+      background-color: #f7fdf9 !important;
+      box-shadow: 0 4px 16px rgba(40, 199, 111, 0.22) !important;
     }
 
     .stat-filter-card.active-closed {
       border-color: #64748b !important;
-      box-shadow: 0 0 0 1px #64748b, 0 6px 16px rgba(100, 116, 139, 0.25) !important;
+      background-color: #f8fafc !important;
+      box-shadow: 0 4px 16px rgba(100, 116, 139, 0.22) !important;
     }
 
-    .card-stat-count {
-      font-size: 2.15rem;
+    .stat-filter-card .card-stat-count {
+      font-size: 1.85rem;
       font-weight: 700;
       line-height: 1.1;
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-filter-card .stat-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      line-height: 1.25;
+      min-height: 2.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      word-break: break-word;
+      color: #1e293b;
+    }
+
+    .stat-filter-card .stat-desc {
+      font-size: 0.72rem;
+      line-height: 1.25;
+      min-height: 2.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #64748b !important;
+      word-break: break-word;
+    }
+
+    .stat-filter-card .active-pill {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.18rem 0.45rem;
+      border-radius: 20px;
+      z-index: 2;
+      line-height: 1.1;
+      pointer-events: none;
     }
 
     /* Table Custom Style matching reviewer-approval */
@@ -241,12 +382,35 @@
     }
 
     /* Category pills */
+    #complaintCatPills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem 0.6rem !important;
+    }
+
     .category-pill-btn {
       border-radius: 20px;
       font-size: 0.8rem;
       font-weight: 500;
       padding: 0.35rem 0.85rem;
       transition: all 0.2s;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      margin: 0;
+    }
+
+    @media (max-width: 767.98px) {
+      #complaintCatPills {
+        gap: 0.65rem 0.5rem !important;
+        margin-bottom: 0.35rem;
+      }
+
+      .category-pill-btn {
+        font-size: 0.76rem !important;
+        padding: 0.3rem 0.7rem !important;
+      }
     }
 
     /* Dropzone Container */
@@ -582,7 +746,7 @@
                       style="width: 22px; height: 22px;">1</span>
                     <span>เลือกประเภทเรื่องร้องเรียน / ข้อเสนอแนะ <span class="text-danger">*</span></span>
                   </label>
-                  <div class="row g-3" id="categoryCardsWrapper">
+                  <div class="row g-2 g-md-3" id="categoryCardsWrapper">
                     @foreach ($categories as $catKey => $cat)
                       <div class="col-md-4 col-sm-6 col-12">
                         <div class="category-select-card {{ $catKey === 'it_system' ? 'active' : '' }}"
@@ -590,21 +754,26 @@
                           <input class="form-check-input cat-radio" type="radio" name="category"
                             id="cat_{{ $catKey }}" value="{{ $catKey }}"
                             {{ $catKey === 'it_system' ? 'checked' : '' }}>
-                          <div class="d-flex align-items-center gap-2 mb-2">
-                            @php
-                              $catIcon = $cat['icon'] ?? 'tabler-file';
-                              if (str_starts_with($catIcon, 'ti-')) {
-                                  $catIcon = 'tabler-' . substr($catIcon, 3);
-                              } elseif (!str_starts_with($catIcon, 'tabler-')) {
-                                  $catIcon = 'tabler-' . $catIcon;
-                              }
-                            @endphp
-                            <div class="category-icon-box cat-{{ $cat['color'] ?? 'primary' }}">
-                              <i class="ti {{ $catIcon }} fs-4"></i>
+                          <div class="cat-content-wrap">
+                            <div class="cat-header-row d-flex align-items-center gap-2 mb-md-2">
+                              @php
+                                $catIcon = $cat['icon'] ?? 'tabler-file';
+                                if (str_starts_with($catIcon, 'ti-')) {
+                                    $catIcon = 'tabler-' . substr($catIcon, 3);
+                                } elseif (!str_starts_with($catIcon, 'tabler-')) {
+                                    $catIcon = 'tabler-' . $catIcon;
+                                }
+                              @endphp
+                              <div class="category-icon-box cat-{{ $cat['color'] ?? 'primary' }}">
+                                <i class="ti {{ $catIcon }} fs-4"></i>
+                              </div>
+                              <div class="cat-mobile-text-wrap d-flex flex-column min-w-0">
+                                <span class="fw-bold text-dark small cat-title" style="line-height: 1.3;">{{ $cat['name'] }}</span>
+                                <p class="text-muted small mb-0 d-md-none cat-desc-mobile" style="font-size: 0.73rem;">{{ $cat['desc'] }}</p>
+                              </div>
                             </div>
-                            <span class="fw-bold text-dark small" style="line-height: 1.3;">{{ $cat['name'] }}</span>
+                            <p class="text-muted small mb-0 mt-auto d-none d-md-block cat-desc-desktop" style="font-size: 0.76rem;">{{ $cat['desc'] }}</p>
                           </div>
-                          <p class="text-muted small mb-0 mt-auto" style="font-size: 0.76rem;">{{ $cat['desc'] }}</p>
                         </div>
                       </div>
                     @endforeach
@@ -884,7 +1053,7 @@
               </div>
               <p class="text-white-50 small mb-3">หากเป็นกรณีฉุกเฉินที่มีผลกระทบต่อความปลอดภัยหรือระบบงานสำคัญ
                 สามารถติดต่อได้โดยตรงที่:</p>
-              <div class="d-flex flex-column gap-1.5 small text-white">
+              <div class="d-flex flex-column gap-2 small text-white">
                 <div><i class="ti tabler-user me-2 text-warning"></i>เจ้าหน้าที่ควบคุมเอกสาร DCC: <strong>ต่อ
                     1102</strong></div>
                 <div><i class="ti tabler-device-laptop me-2 text-info"></i>ฝ่าย IT Support Intranet: <strong>ต่อ
@@ -906,54 +1075,53 @@
     <div id="viewComplaintHistorySection" style="{{ ($initialView ?? 'form') === 'form' ? 'display: none;' : '' }}">
 
       {{-- 4 Stat Summary Filter Cards --}}
-      <div class="row g-3 mb-4">
+      <div class="row g-2 g-sm-3 mb-3" id="complaintStatCardsRow">
 
         <!-- Card 1: รอรับเรื่อง (Pending) -->
-        <div class="col-6 col-md-3">
-          <div class="card border-0 shadow-sm bg-white stat-filter-card active-pending" id="statCardPending"
+        <div class="col-6 col-md-3 d-flex">
+          <div class="card border-0 shadow-sm bg-white stat-filter-card active-pending w-100" id="statCardPending"
             data-status="pending" onclick="filterComplaintByStatus('pending')">
-            <div class="card-body p-3 text-center">
+            <span class="badge bg-warning text-dark active-pill"><i class="ti tabler-check me-1"></i>เลือกอยู่</span>
+            <div class="card-body p-2.5 p-sm-3 d-flex flex-column justify-content-center align-items-center text-center h-100">
               <div class="card-stat-count text-warning mb-1" id="statCountPending">{{ $stats['pending'] }}</div>
-              <div class="fw-bold text-dark fs-6 mb-0.5">รอรับเรื่อง (Pending)</div>
-              <div class="small text-muted" style="font-size: 0.75rem;">เรื่องใหม่ รอเจ้าหน้าที่ตรวจสอบ</div>
-              <span
-                class="badge bg-warning text-dark position-absolute top-0 end-0 m-2 px-2 py-0.5 small active-pill">เลือกอยู่</span>
+              <div class="fw-bold text-dark stat-title mb-1">รอรับเรื่อง (Pending)</div>
+              <div class="small text-muted stat-desc">เรื่องใหม่ รอเจ้าหน้าที่ตรวจสอบ</div>
             </div>
           </div>
         </div>
 
         <!-- Card 2: กำลังดำเนินการ (In Progress) -->
-        <div class="col-6 col-md-3">
-          <div class="card border-0 shadow-sm bg-white stat-filter-card" id="statCardInProgress"
+        <div class="col-6 col-md-3 d-flex">
+          <div class="card border-0 shadow-sm bg-white stat-filter-card w-100" id="statCardInProgress"
             data-status="in_progress" onclick="filterComplaintByStatus('in_progress')">
-            <div class="card-body p-3 text-center">
+            <div class="card-body p-2.5 p-sm-3 d-flex flex-column justify-content-center align-items-center text-center h-100">
               <div class="card-stat-count text-info mb-1" id="statCountInProgress">{{ $stats['in_progress'] }}</div>
-              <div class="fw-bold text-dark fs-6 mb-0.5">กำลังดำเนินการ (In Progress)</div>
-              <div class="small text-muted" style="font-size: 0.75rem;">มอบหมายแผนกและอยู่ระหว่างแก้ไข</div>
+              <div class="fw-bold text-dark stat-title mb-1">กำลังดำเนินการ (In Progress)</div>
+              <div class="small text-muted stat-desc">มอบหมายแผนกและอยู่ระหว่างแก้ไข</div>
             </div>
           </div>
         </div>
 
         <!-- Card 3: แก้ไขแล้ว (Resolved) -->
-        <div class="col-6 col-md-3">
-          <div class="card border-0 shadow-sm bg-white stat-filter-card" id="statCardResolved" data-status="resolved"
+        <div class="col-6 col-md-3 d-flex">
+          <div class="card border-0 shadow-sm bg-white stat-filter-card w-100" id="statCardResolved" data-status="resolved"
             onclick="filterComplaintByStatus('resolved')">
-            <div class="card-body p-3 text-center">
+            <div class="card-body p-2.5 p-sm-3 d-flex flex-column justify-content-center align-items-center text-center h-100">
               <div class="card-stat-count text-success mb-1" id="statCountResolved">{{ $stats['resolved'] }}</div>
-              <div class="fw-bold text-dark fs-6 mb-0.5">แก้ไขแล้ว (Resolved)</div>
-              <div class="small text-muted" style="font-size: 0.75rem;">ดำเนินการปรับปรุงแก้ไขเรียบร้อย</div>
+              <div class="fw-bold text-dark stat-title mb-1">แก้ไขแล้ว (Resolved)</div>
+              <div class="small text-muted stat-desc">ดำเนินการปรับปรุงแก้ไขเรียบร้อย</div>
             </div>
           </div>
         </div>
 
         <!-- Card 4: ปิดเรื่อง (Closed) -->
-        <div class="col-6 col-md-3">
-          <div class="card border-0 shadow-sm bg-white stat-filter-card" id="statCardClosed" data-status="closed"
+        <div class="col-6 col-md-3 d-flex">
+          <div class="card border-0 shadow-sm bg-white stat-filter-card w-100" id="statCardClosed" data-status="closed"
             onclick="filterComplaintByStatus('closed')">
-            <div class="card-body p-3 text-center">
+            <div class="card-body p-2.5 p-sm-3 d-flex flex-column justify-content-center align-items-center text-center h-100">
               <div class="card-stat-count text-secondary mb-1" id="statCountClosed">{{ $stats['closed'] }}</div>
-              <div class="fw-bold text-dark fs-6 mb-0.5">ปิดเรื่อง (Closed)</div>
-              <div class="small text-muted" style="font-size: 0.75rem;">ผู้ตรวจรับผลปิดเรื่องเสร็จสมบูรณ์</div>
+              <div class="fw-bold text-dark stat-title mb-1">ปิดเรื่อง (Closed)</div>
+              <div class="small text-muted stat-desc">ผู้ตรวจรับผลปิดเรื่องเสร็จสมบูรณ์</div>
             </div>
           </div>
         </div>
@@ -963,8 +1131,8 @@
       {{-- Category Filter Pills Bar --}}
       <div class="card mb-3 border-0 shadow-sm bg-white">
         <div class="card-body p-3">
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div class="d-flex flex-wrap align-items-center gap-1.5" id="complaintCatPills">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex flex-wrap align-items-center" id="complaintCatPills">
               <span class="text-muted small fw-bold me-1"><i class="ti tabler-category me-1"></i>หมวดหมู่:</span>
               <button type="button" class="btn btn-sm btn-primary category-pill-btn active" id="btnCmpCatAll"
                 onclick="filterComplaintByCategory('all')">
@@ -991,7 +1159,7 @@
                 <i class="ti tabler-dots me-1"></i>อื่นๆ
               </button>
             </div>
-            <div class="small text-muted">
+            <div class="small text-muted pt-1 pt-md-0">
               แสดงรายการ: <span class="badge bg-warning text-dark ms-1" id="lblDisplayStatus">รอรับเรื่อง</span> <strong
                 class="text-primary ms-1" id="lblDisplayCount">{{ count($complaints) }}</strong> รายการ
             </div>
@@ -1226,7 +1394,7 @@
                 <h6 class="fw-bold text-dark mb-1 fs-6">{{ $c['subject'] }}</h6>
                 <p class="text-muted small mb-2 text-truncate" style="font-size: 0.8rem;">{{ $c['description'] }}</p>
 
-                <div class="d-flex flex-wrap gap-1.5 align-items-center mb-2">
+                <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
                   <span class="badge bg-label-{{ $c['category_color'] ?? 'primary' }}"
                     style="font-size: 0.72rem;">{{ $c['category_name'] }}</span>
                   <span class="badge bg-light text-dark border" style="font-size: 0.72rem;">แผนก:
@@ -1662,9 +1830,9 @@
           card.classList.add(`active-${status}`);
           const newBadge = document.createElement('span');
           newBadge.className = 'badge bg-' + (status === 'pending' ? 'warning text-dark' : (status === 'in_progress' ?
-              'info' : (status === 'resolved' ? 'success' : 'secondary'))) +
-            ' position-absolute top-0 end-0 m-2 px-2 py-0.5 small active-pill';
-          newBadge.innerText = 'เลือกอยู่';
+              'info text-white' : (status === 'resolved' ? 'success text-white' : 'secondary text-white'))) +
+            ' active-pill';
+          newBadge.innerHTML = '<i class="ti tabler-check me-1"></i>เลือกอยู่';
           card.appendChild(newBadge);
         }
       });

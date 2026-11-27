@@ -52,6 +52,54 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
     }
 
+    /* Collapsible Filter Bar */
+    .filter-card {
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      transition: all 0.2s ease-in-out;
+    }
+    .filter-card .card-header {
+      background: #ffffff;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .filter-panel-body {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    [data-bs-theme="dark"] .filter-card {
+      background: #2b2c40 !important;
+      border-color: #3b3c54 !important;
+    }
+    [data-bs-theme="dark"] .filter-card .card-header {
+      background: #2b2c40 !important;
+      border-color: #3b3c54 !important;
+    }
+    [data-bs-theme="dark"] .filter-panel-body {
+      background: #252638 !important;
+      border-color: #3b3c54 !important;
+    }
+    .transition-transform {
+      transition: transform 0.25s ease-in-out;
+    }
+    .rotate-180 {
+      transform: rotate(180deg);
+    }
+
+    /* Compact Stat KPI Cards */
+    .stat-kpi-card {
+      border-radius: 10px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .stat-kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+    }
+    [data-bs-theme="dark"] .stat-kpi-card {
+      background: #2b2c40 !important;
+    }
+
     /* Table Header - High Contrast Crisp Styling */
     .table-workflow thead th,
     .table-workflow th,
@@ -117,6 +165,63 @@
       background-color: #f5f3ff;
       border-color: #c4b5fd;
     }
+    .user-select-tile {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 10px;
+      background: #ffffff;
+      transition: all 0.15s ease-in-out;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 100%;
+    }
+    .user-select-tile:hover {
+      background-color: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    .user-select-tile.is-checked {
+      background-color: #eff6ff;
+      border-color: #93c5fd;
+    }
+    .user-select-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+      background-color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.76rem;
+      color: #3b82f6;
+      flex-shrink: 0;
+    }
+    .user-chip {
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .user-chip .btn-remove {
+      cursor: pointer;
+      color: #64748b;
+      font-size: 0.85rem;
+      font-weight: bold;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+    }
+    .user-chip .btn-remove:hover {
+      color: #ef4444;
+    }
   </style>
 @endsection
 
@@ -164,27 +269,47 @@
           <h4 class="fw-bold mb-1 text-heading d-flex align-items-center mt-1">
             ระบบอนุมัติเอกสาร Workflow (Approvals &amp; DAR Review)
           </h4>
+          @php
+            $wfStepsList = $workflowSteps ?? [];
+            $totalWfStepsCount = count($wfStepsList);
+          @endphp
           <p class="text-muted small mb-0">
-            พิจารณาและตรวจสอบคำขอตามขั้นตอน Step 1 ถึง Step 4 อย่างเป็นระบบ
+            พิจารณาและตรวจสอบคำขอตามขั้นตอน Step 1 ถึง Step {{ $totalWfStepsCount }} อย่างเป็นระบบ
+            <a href="{{ route('admin-workflow') }}" class="text-primary text-decoration-none fw-semibold ms-2" title="เพิ่ม/ลด/ปรับลำดับขั้นตอนการอนุมัติ">
+              <i class="ti tabler-settings-2 me-0.5"></i>ตั้งค่าขั้นตอน
+            </a>
           </p>
         </div>
 
-        <!-- Filter Step Buttons (Matching User Mockup) -->
+        <!-- Filter Step Buttons (Dynamic from Backend workflow_steps) -->
         <div class="d-flex align-items-center gap-2 flex-wrap">
-          <button type="button" class="btn btn-sm btn-outline-secondary step-filter-btn active" id="btnFilterAll" onclick="filterByStep('all')">
-            ทั้งหมด
+          <button type="button" class="btn btn-sm btn-secondary text-white fw-bold step-filter-btn active" id="btnFilterAll" data-filter-step="all" data-btn-color="secondary" onclick="filterByStep('all')">
+            ทั้งหมด ({{ count($requests) }})
           </button>
-          <button type="button" class="btn btn-sm btn-warning step-filter-btn text-dark fw-bold" id="btnFilterStep1" onclick="filterByStep('1')">
-            Step 1 (DI)
+          @foreach($wfStepsList as $ws)
+            @php
+              $wsColor = $ws['color'] ?? 'primary';
+              $wsOutlineText = $wsColor === 'warning' ? 'text-dark' : '';
+              $wsCount = $stats['steps'][$ws['step_no']] ?? 0;
+            @endphp
+            <button type="button"
+                    class="btn btn-sm btn-outline-{{ $wsColor }} {{ $wsOutlineText }} fw-medium step-filter-btn"
+                    id="btnFilterStep{{ $ws['step_no'] }}"
+                    data-filter-step="{{ $ws['step_no'] }}"
+                    data-btn-color="{{ $wsColor }}"
+                    onclick="filterByStep('{{ $ws['step_no'] }}')">
+              @if(!empty($ws['is_distribution_step']))
+                <i class="ti tabler-mail-forward me-1"></i>{{ $ws['short_name'] }} ({{ $wsCount }})
+              @else
+                Step {{ $ws['step_no'] }} ({{ \Illuminate\Support\Str::limit($ws['short_name'], 18) }}) ({{ $wsCount }})
+              @endif
+            </button>
+          @endforeach
+          <button type="button" class="btn btn-sm btn-outline-success fw-medium step-filter-btn" id="btnFilterFinish" data-filter-step="finish" data-btn-color="success" onclick="filterByStep('finish')">
+            <i class="ti tabler-circle-check me-1"></i>เสร็จสิ้น (Finish) ({{ $stats['completed'] ?? 0 }})
           </button>
-          <button type="button" class="btn btn-sm btn-outline-info step-filter-btn" id="btnFilterStep2" onclick="filterByStep('2')">
-            Step 2 (QMR)
-          </button>
-          <button type="button" class="btn btn-sm btn-outline-primary step-filter-btn" id="btnFilterStep3" onclick="filterByStep('3')">
-            Step 3 (CEO)
-          </button>
-          <button type="button" class="btn btn-sm btn-outline-success step-filter-btn" id="btnFilterFinish" onclick="filterByStep('4')">
-            <i class="ti tabler-circle-check me-1"></i>เสร็จสิ้น (Finish)
+          <button type="button" class="btn btn-sm btn-outline-danger fw-medium step-filter-btn" id="btnFilterCancelled" data-filter-step="cancelled" data-btn-color="danger" onclick="filterByStep('cancelled')">
+            <i class="ti tabler-circle-x me-1"></i>ยกเลิก (Cancelled) ({{ $stats['rejected'] ?? 0 }})
           </button>
           <button type="button" class="btn btn-sm btn-outline-secondary step-filter-btn" data-bs-toggle="modal" data-bs-target="#emailLogsModal" title="ดูประวัติการส่งอีเมล">
             <i class="ti tabler-mail me-1"></i>ประวัติอีเมล
@@ -194,36 +319,138 @@
     </div>
   </div>
 
-  <!-- Summary Stats Row -->
-  <div class="row g-3 mb-4">
-    <div class="col-md-4">
-      <div class="card border border-warning shadow-xs p-3 h-100 bg-white">
-        <div class="d-flex justify-content-between align-items-center mb-1">
-          <span class="text-muted small fw-bold">DAR NEW (STEP 1: DI)</span>
-          <span class="badge bg-label-warning">เจ้าหน้าที่ DI ตรวจสอบ</span>
+  <!-- Collapsible Search & Filter Card -->
+  <div class="card filter-card mb-4 border-0 shadow-sm">
+    <div class="card-header py-2.5 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-label-primary p-2 rounded-2">
+          <i class="ti tabler-adjustments-horizontal fs-5"></i>
+        </span>
+        <div>
+          <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+            ตัวกรองและค้นหาข้อมูล (Search &amp; Filters)
+            <span class="badge bg-primary rounded-pill d-none" id="filterActiveBadge" style="font-size: 0.72rem;">0</span>
+          </h6>
+          <small class="text-muted" id="filterResultCountText">แสดงทั้งหมด {{ count($requests) }} รายการ</small>
         </div>
-        <h3 class="fw-bold text-warning mb-0">{{ $stats['new'] ?? 0 }}</h3>
-        <small class="text-muted">ตรวจสอบความถูกต้อง &amp; ระบุการแจกจ่าย (เป็นการแจ้งเตือนผ่านเมล)</small>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <!-- Quick Clear Button (hidden when no filter) -->
+        <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="btnClearQuickFilter" onclick="resetAllFilters()">
+          <i class="ti tabler-rotate me-1"></i>ล้างตัวกรอง
+        </button>
+
+        <!-- Toggle Button (Open / Close) -->
+        <button type="button" class="btn btn-sm btn-outline-primary fw-semibold d-inline-flex align-items-center gap-1 shadow-xs" 
+                data-bs-toggle="collapse" 
+                data-bs-target="#workflowFilterPanel" 
+                aria-expanded="false" 
+                aria-controls="workflowFilterPanel"
+                id="btnToggleFilterCollapse">
+          <i class="ti tabler-filter" id="filterToggleIcon"></i>
+          <span id="filterToggleLabel">เปิดตัวกรองค้นหา</span>
+          <i class="ti tabler-chevron-down transition-transform" id="filterChevronIcon"></i>
+        </button>
       </div>
     </div>
-    <div class="col-md-4">
-      <div class="card border border-info shadow-xs p-3 h-100 bg-white">
-        <div class="d-flex justify-content-between align-items-center mb-1">
-          <span class="text-muted small fw-bold">DAR PROCESS (STEP 2: QMR)</span>
-          <span class="badge bg-label-info">QMR ตรวจสอบ</span>
+
+    <!-- Collapsible Body -->
+    <div class="collapse" id="workflowFilterPanel">
+      <div class="card-body filter-panel-body p-3">
+        <div class="row g-2 align-items-end">
+          <!-- 1. ค้นหาคำสำคัญ -->
+          <div class="col-12 col-md-4 col-lg-3">
+            <label class="form-label small fw-bold mb-1 text-dark">
+              <i class="ti tabler-search me-1 text-primary"></i>คำค้นหา (Keyword)
+            </label>
+            <div class="input-group input-group-merge">
+              <span class="input-group-text bg-white"><i class="ti tabler-search text-muted"></i></span>
+              <input type="text" class="form-control" id="filterKeyword" placeholder="DAR No, รหัส, ชื่อเอกสาร..." onkeyup="handleFilterKeyup(event)">
+            </div>
+          </div>
+
+          <!-- 2. ขั้นตอน Workflow -->
+          <div class="col-6 col-md-4 col-lg-2">
+            <label class="form-label small fw-bold mb-1 text-dark">
+              <i class="ti tabler-git-branch me-1 text-info"></i>ขั้นตอน Workflow
+            </label>
+            <select class="form-select" id="filterStep" onchange="applyWorkflowFilter(true)">
+              <option value="all">-- ทุกขั้นตอน (ทั้งหมด) --</option>
+              @foreach(($workflowSteps ?? []) as $ws)
+                <option value="{{ $ws['step_no'] }}">Step {{ $ws['step_no'] }}: {{ $ws['short_name'] }}</option>
+              @endforeach
+              <option value="finish">เสร็จสิ้น (Finish)</option>
+              <option value="cancelled">ยกเลิก (Cancelled)</option>
+            </select>
+          </div>
+
+          <!-- 3. ประเภทเอกสาร -->
+          <div class="col-6 col-md-4 col-lg-2">
+            <label class="form-label small fw-bold mb-1 text-dark">
+              <i class="ti tabler-file-text me-1 text-warning"></i>ประเภทเอกสาร
+            </label>
+            <select class="form-select" id="filterDocType" onchange="applyWorkflowFilter(true)">
+              <option value="">-- ทุกประเภทเอกสาร --</option>
+              @foreach($docTypes as $code => $desc)
+                <option value="{{ $code }}">{{ $code }} - {{ $desc }}</option>
+              @endforeach
+            </select>
+          </div>
+
+          <!-- 4. แผนก -->
+          <div class="col-6 col-md-4 col-lg-2">
+            <label class="form-label small fw-bold mb-1 text-dark">
+              <i class="ti tabler-building me-1 text-success"></i>แผนกเจ้าของเอกสาร
+            </label>
+            <select class="form-select" id="filterDept" onchange="applyWorkflowFilter(true)">
+              <option value="">-- ทุกแผนก --</option>
+              @foreach($departments as $code => $name)
+                <option value="{{ $code }}">{{ $code }} - {{ $name }}</option>
+              @endforeach
+            </select>
+          </div>
+
+          <!-- 5. การขอดำเนินการ -->
+          <div class="col-6 col-md-4 col-lg-3">
+            <label class="form-label small fw-bold mb-1 text-dark">
+              <i class="ti tabler-settings me-1 text-secondary"></i>การขอดำเนินการ
+            </label>
+            <select class="form-select" id="filterActionType" onchange="applyWorkflowFilter(true)">
+              <option value="">-- ทุกการดำเนินการ --</option>
+              <option value="ขอขึ้นทะเบียนเอกสารใหม่">ขอขึ้นทะเบียนเอกสารใหม่</option>
+              <option value="ขอปรับปรุงเอกสาร">ขอปรับปรุงเอกสาร</option>
+              <option value="ขอยกเลิกเอกสาร">ขอยกเลิกเอกสาร</option>
+            </select>
+          </div>
+
+          <!-- 6. วันที่เริ่มต้น - สิ้นสุด -->
+          <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label small fw-bold mb-1 text-dark">
+              <i class="ti tabler-calendar-event me-1 text-primary"></i>ตั้งแต่วันที่
+            </label>
+            <input type="date" class="form-control" id="filterDateFrom" onchange="applyWorkflowFilter(true)">
+          </div>
+
+          <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label small fw-bold mb-1 text-dark">
+              <i class="ti tabler-calendar-time me-1 text-primary"></i>ถึงวันที่
+            </label>
+            <input type="date" class="form-control" id="filterDateTo" onchange="applyWorkflowFilter(true)">
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="col-12 col-md-6 col-lg-4 ms-auto d-flex gap-2 justify-content-end pt-2">
+            <button type="button" class="btn btn-outline-secondary px-3" onclick="resetAllFilters()">
+              <i class="ti tabler-rotate me-1"></i>ล้างค่า
+            </button>
+            <button type="button" class="btn btn-primary px-3 fw-bold shadow-xs" onclick="applyWorkflowFilter(true)">
+              <i class="ti tabler-search me-1"></i>ค้นหา / กรองข้อมูล
+            </button>
+            <button type="button" class="btn btn-light border px-2" onclick="closeFilterPanel()" title="ปิดแถบตัวกรอง">
+              <i class="ti tabler-chevron-up"></i>
+            </button>
+          </div>
         </div>
-        <h3 class="fw-bold text-info mb-0">{{ $stats['process'] ?? 0 }}</h3>
-        <small class="text-muted">ตรวจสอบก่อนส่ง STEP 3 (CEO) หรือสามารถกดยกเลิกได้</small>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="card border border-success shadow-xs p-3 h-100 bg-white">
-        <div class="d-flex justify-content-between align-items-center mb-1">
-          <span class="text-muted small fw-bold">DAR COMPLETED (STEP 3: CEO)</span>
-          <span class="badge bg-label-success">CEO อนุมัติ &amp; แจ้งเตือนเมล</span>
-        </div>
-        <h3 class="fw-bold text-success mb-0">{{ $stats['completed'] ?? 0 }}</h3>
-        <small class="text-muted">CEO อนุมัติแล้ว ระบบจะส่งอีเมลแจ้งเตือนทุกหน่วยงานอัตโนมัติ</small>
       </div>
     </div>
   </div>
@@ -245,16 +472,40 @@
         <tbody>
           @forelse($requests as $r)
             @php
-              $stepNum = $r['step_number'] ?? (str_contains($r['current_step'] ?? '', 'Step 1') ? 1 : (str_contains($r['current_step'] ?? '', 'Step 2') ? 2 : (str_contains($r['current_step'] ?? '', 'Step 3') ? 3 : 4)));
-              $isStep1 = ($stepNum == 1);
-              $isStep2 = ($stepNum == 2);
-              $isStep3 = ($stepNum == 3);
-              $isFinish = ($stepNum >= 4 || ($r['status_type'] ?? '') === 'completed');
-              $isCancelled = (($r['status_type'] ?? '') === 'cancelled');
+              $wfSteps = $workflowSteps ?? [];
+              $totalWfSteps = max(1, count($wfSteps));
+              $rawStepStr = (string)($r['current_step'] ?? '');
+              $stepNum = isset($r['step_number']) ? (int)$r['step_number'] : (
+                preg_match('/Step\s*(\d+)/i', $rawStepStr, $m) ? (int)$m[1]
+                : (str_contains($rawStepStr, 'แจกจ่าย') ? $totalWfSteps
+                : ((str_contains($rawStepStr, 'Finish') || str_contains($rawStepStr, 'เสร็จ')) ? ($totalWfSteps + 1) : 1))
+              );
+              $isCancelled = (($r['status_type'] ?? '') === 'cancelled' || ($r['status_type'] ?? '') === 'rejected');
+              $isFinish = (!$isCancelled && ($stepNum > $totalWfSteps || ($r['status_type'] ?? '') === 'completed' || str_contains($rawStepStr, 'Finish') || str_contains($rawStepStr, 'เสร็จสิ้น') || str_contains($r['status'] ?? '', 'เสร็จสิ้น')));
+              $clampedStepNum = max(1, min($totalWfSteps, $stepNum));
+              $currentWfStep = (!$isFinish && !$isCancelled) ? ($wfSteps[$clampedStepNum - 1] ?? null) : null;
+              $nextWfStep = (!$isFinish && !$isCancelled && $clampedStepNum < $totalWfSteps) ? ($wfSteps[$clampedStepNum] ?? null) : null;
+              $isDiStep = $currentWfStep && !empty($currentWfStep['is_di_checkpoint']);
+              $isDistStep = $currentWfStep && !empty($currentWfStep['is_distribution_step']);
               $targetDepts = $r['target_departments'] ?? [];
-              $hasDistribution = !empty($r['distribution_checkpoint_passed']) && !empty($targetDepts);
+              $rawTargetUsers = $r['target_users'] ?? [];
+              $targetUsers = is_string($rawTargetUsers) ? (json_decode($rawTargetUsers, true) ?: []) : (array)$rawTargetUsers;
+              $hasDistribution = !empty($r['distribution_checkpoint_passed']) && (!empty($targetDepts) || !empty($targetUsers));
+              $distSummaryParts = [];
+              if (!empty($targetDepts)) $distSummaryParts[] = implode(', ', array_slice($targetDepts, 0, 2)) . (count($targetDepts) > 2 ? '...' : '');
+              if (!empty($targetUsers)) $distSummaryParts[] = count($targetUsers) . ' คน';
+              $distSummaryText = !empty($distSummaryParts) ? implode(' + ', $distSummaryParts) : '';
             @endphp
-            <tr class="workflow-row" data-step="{{ $stepNum }}" data-status="{{ $r['status_type'] ?? '' }}">
+            <tr class="workflow-row" 
+                data-step="{{ $isFinish ? 'finish' : ($isCancelled ? 'cancelled' : $clampedStepNum) }}" 
+                data-status="{{ $r['status_type'] ?? '' }}"
+                data-dar="{{ strtolower($r['dar_no'] ?? '') }}"
+                data-code="{{ strtolower($r['doc_code'] ?? '') }}"
+                data-name="{{ strtolower($r['doc_name'] ?? '') }}"
+                data-type="{{ strtoupper($r['doc_type'] ?? '') }}"
+                data-dept="{{ strtoupper($r['department'] ?? '') }}"
+                data-action="{{ $r['action_type'] ?? '' }}"
+                data-date="{{ substr($r['date_raw'] ?? ($r['created_at'] ?? ''), 0, 10) }}">
               <!-- 1. DAR NO. / วันที่ -->
               <td>
                 <div class="fw-bold font-monospace fs-7">
@@ -263,7 +514,7 @@
                   </a>
                 </div>
                 <small class="text-muted d-block" style="font-size: 0.74rem;">
-                  <i class="ti tabler-calendar me-1"></i>{{ $r['created_at'] }}
+                  <i class="ti tabler-calendar me-1"></i>{{ thai_datetime($r['created_at'] ?? ($r['date_raw'] ?? '')) }}
                 </small>
               </td>
 
@@ -289,7 +540,7 @@
               <!-- 4. การขอดำเนินการ -->
               <td>
                 @if(str_contains($r['action_type'] ?? '', 'ยกเลิก'))
-                  <span class="badge bg-label-info">{{ $r['action_type'] }}</span>
+                  <span class="badge bg-label-danger">{{ $r['action_type'] }}</span>
                 @elseif(str_contains($r['action_type'] ?? '', 'ปรับปรุง'))
                   <span class="badge bg-label-warning">{{ $r['action_type'] }}</span>
                 @else
@@ -300,38 +551,48 @@
               <!-- 5. สถานะ / ขั้นตอน -->
               <td>
                 <div class="d-flex align-items-center flex-wrap gap-1">
-                  @if($isStep1)
-                    <span class="badge bg-warning text-dark py-1 px-2 fw-bold">Step1</span>
-                  @elseif($isStep2)
-                    <span class="badge bg-info text-white py-1 px-2 fw-bold">Step2</span>
-                  @elseif($isStep3)
-                    <span class="badge bg-primary text-white py-1 px-2 fw-bold">Step3</span>
-                  @elseif($isFinish)
-                    <span class="badge bg-success text-white py-1 px-2 fw-bold">Finish</span>
+                  @if($isFinish)
+                    <span class="badge bg-success text-white py-1 px-2 fw-bold" title="เอกสารได้รับการอนุมัติและประกาศใช้เสร็จสิ้นสมบูรณ์">
+                      <i class="ti tabler-circle-check me-1"></i>เสร็จสิ้นแล้ว
+                    </span>
                   @elseif($isCancelled)
-                    <span class="badge bg-secondary text-white py-1 px-2 fw-bold">Cancelled</span>
+                    <span class="badge bg-danger text-white py-1 px-2 fw-bold" title="คำขอนี้ถูกยกเลิกแล้ว">
+                      <i class="ti tabler-circle-x me-1"></i>ยกเลิกแล้ว
+                    </span>
+                  @elseif($currentWfStep)
+                    @php
+                      $curColor = $currentWfStep['color'] ?? 'primary';
+                      $curTextCls = $curColor === 'warning' ? 'text-dark' : 'text-white';
+                    @endphp
+                    <span class="badge bg-{{ $curColor }} {{ $curTextCls }} py-1 px-2 fw-bold" title="{{ $currentWfStep['name'] }}">
+                      @if($isDistStep)
+                        <i class="ti tabler-mail-forward me-1"></i>{{ $currentWfStep['short_name'] }}
+                      @else
+                        Step {{ $clampedStepNum }}: {{ \Illuminate\Support\Str::limit($currentWfStep['short_name'], 16) }}
+                      @endif
+                    </span>
                   @endif
                 </div>
 
                 <!-- การแสดงผล Checkpoint SS-MS-04 สำหรับเจ้าหน้าที่ DI -->
-                @if($isStep1)
+                @if($isDiStep)
                   @if($hasDistribution)
                     <div class="mt-1">
-                      <span class="badge bg-label-success small cursor-pointer" onclick="openDistributeModal({{ json_encode($r) }})" style="cursor: pointer; font-size: 0.71rem;" title="ผ่าน Checkpoint แล้ว - คลิกเพื่อดูหรือแก้ไขการระบุแจกจ่าย: {{ implode(', ', $targetDepts) }}">
-                        <i class="ti tabler-shield-check me-1"></i>แชร์แล้ว: {{ implode(', ', array_slice($targetDepts, 0, 3)) }}{{ count($targetDepts) > 3 ? '...' : '' }}
+                      <span class="badge bg-label-success small cursor-pointer" onclick="openDistributeModal({{ json_encode($r) }})" style="cursor: pointer; font-size: 0.71rem;" title="ผ่าน Checkpoint แล้ว - คลิกเพื่อดูหรือแก้ไขการระบุแจกจ่าย: {{ $distSummaryText }}">
+                        <i class="ti tabler-shield-check me-1"></i>แชร์แล้ว: {{ $distSummaryText }}
                       </span>
                     </div>
                   @else
                     <div class="mt-1">
-                      <span class="badge bg-label-warning text-dark small cursor-pointer border border-warning" onclick="openDistributeModal({{ json_encode($r) }})" style="cursor: pointer; font-size: 0.71rem;" title="เจ้าหน้าที่ DI ต้องตรวจสอบและระบุการแจกจ่ายเพื่อผ่าน Checkpoint ก่อนส่ง STEP 2">
+                      <span class="badge bg-label-warning text-dark small cursor-pointer border border-warning" onclick="openDistributeModal({{ json_encode($r) }})" style="cursor: pointer; font-size: 0.71rem;" title="เจ้าหน้าที่ DI ต้องตรวจสอบและระบุการแจกจ่ายเพื่อผ่าน Checkpoint ก่อนส่งขั้นถัดไป">
                         <i class="ti tabler-shield-exclamation me-1"></i>รอ DI Checkpoint
                       </span>
                     </div>
                   @endif
                 @elseif($hasDistribution)
                   <div class="mt-1">
-                    <span class="badge bg-label-success small cursor-pointer" onclick="openDistributeModal({{ json_encode($r) }})" style="cursor: pointer; font-size: 0.71rem;" title="คลิกเพื่อดูรายละเอียดการระบุแจกจ่าย: {{ implode(', ', $targetDepts) }}">
-                      <i class="ti tabler-mail-forward me-1"></i>แชร์แล้ว: {{ implode(', ', array_slice($targetDepts, 0, 3)) }}{{ count($targetDepts) > 3 ? '...' : '' }}
+                    <span class="badge bg-label-success small cursor-pointer" onclick="openDistributeModal({{ json_encode($r) }})" style="cursor: pointer; font-size: 0.71rem;" title="คลิกเพื่อดูรายละเอียดการระบุแจกจ่าย: {{ $distSummaryText }}">
+                      <i class="ti tabler-mail-forward me-1"></i>แชร์แล้ว: {{ $distSummaryText }}
                     </span>
                   </div>
                 @endif
@@ -346,42 +607,64 @@
                     <i class="ti tabler-eye"></i>
                   </a>
 
-                  @if(!$isFinish && !$isCancelled)
-                    <!-- [ ยกเลิก ] Red Cancel Button -->
-                    <button type="button" class="btn btn-sm btn-danger px-2 text-white"
-                      onclick="openCancelModal({{ $r['id'] }}, '{{ $r['dar_no'] }}', '{{ $r['doc_code'] }}')"
-                      title="ยกเลิกคำขอ">
-                      <i class="ti tabler-x me-1"></i>ยกเลิก
-                    </button>
+                  @if(!$isFinish && !$isCancelled && $currentWfStep)
+                    @if(!empty($currentWfStep['can_reject']))
+                      <!-- [ ยกเลิก ] Red Cancel Button -->
+                      <button type="button" class="btn btn-sm btn-danger px-2 text-white"
+                        onclick="openCancelModal({{ $r['id'] }}, '{{ $r['dar_no'] }}', '{{ $r['doc_code'] }}')"
+                        title="ยกเลิกคำขอ">
+                        <i class="ti tabler-x me-1"></i>ยกเลิก
+                      </button>
+                    @endif
 
-                    <!-- STEP 1: เงื่อนไข Checkpoint เจ้าหน้าที่ DI ตรวจสอบและระบุการแจกจ่ายก่อนส่ง STEP 2 -->
-                    @if($isStep1 && !$hasDistribution)
-                      <!-- ยังไม่กดแจกจ่าย: ซ่อนปุ่มไปต่อ (อนุมัติ) ไว้ก่อน แสดงเฉพาะปุ่มระบุการแจกจ่าย Checkpoint -->
+                    @if($isDistStep)
+                      <!-- ขั้นตอนแจกจ่ายเอกสาร -->
+                      <button type="button" class="btn btn-sm btn-primary px-3 text-white shadow-xs fw-bold"
+                        onclick="openDistributeModal({{ json_encode($r) }})"
+                        title="คลิกเพื่อเลือกแผนกแจกจ่ายและประกาศใช้เสร็จสิ้น">
+                        <i class="ti tabler-mail-forward me-1"></i>เลือกแจกจ่ายเอกสาร
+                      </button>
+                    @elseif($isDiStep && !$hasDistribution)
+                      <!-- DI Checkpoint: ยังไม่ระบุแจกจ่าย -->
                       <button type="button" class="btn btn-sm btn-primary px-3 text-white shadow-xs fw-semibold"
                         onclick="openDistributeModal({{ json_encode($r) }})"
                         title="เจ้าหน้าที่ DI ต้องระบุการแจกจ่ายเป็น Checkpoint ก่อนเพื่อปลดล็อกปุ่มไปต่อ">
                         <i class="ti tabler-mail-forward me-1"></i>ระบุการแจกจ่าย (Checkpoint)
                       </button>
                     @else
-                      <!-- เมื่อระบุแจกจ่ายผ่าน Checkpoint แล้ว (หรือ Step 2, Step 3): แสดงปุ่มไปต่อ (อนุมัติ) -->
-                      <button type="button" class="btn btn-sm btn-success px-2.5 text-white shadow-xs fw-semibold"
+                      @php
+                        $btnLabel = $nextWfStep
+                          ? "อนุมัติส่ง Step {$nextWfStep['step_no']}"
+                          : "อนุมัติประกาศใช้";
+                        $btnColor = $nextWfStep ? ($clampedStepNum === 2 ? 'info' : 'success') : 'success';
+                        $btnTitle = $nextWfStep
+                          ? "อนุมัติและส่งต่อไปยัง Step {$nextWfStep['step_no']}: {$nextWfStep['short_name']}"
+                          : "อนุมัติขั้นตอนสุดท้ายและประกาศบังคับใช้เอกสาร";
+                      @endphp
+                      <button type="button" class="btn btn-sm btn-{{ $btnColor }} px-2.5 text-white shadow-xs fw-semibold"
                         onclick="triggerApprove({{ json_encode($r) }})"
-                        title="{{ $isStep1 ? 'ผ่าน Checkpoint แล้ว - อนุมัติส่งต่อ STEP 2 (QMR)' : 'อนุมัติและส่งต่อไปยังขั้นตอนถัดไป' }}">
-                        <i class="ti tabler-check me-1"></i>{{ $isStep1 ? 'อนุมัติส่ง Step 2' : 'อนุมัติ' }}
+                        title="{{ $btnTitle }}">
+                        <i class="ti tabler-check me-1"></i>{{ $btnLabel }}
                       </button>
-
-                      <!-- [ ระบุการแจกจ่าย ] Button สำหรับดู/แก้ไขการแจกจ่าย -->
-                      <button type="button" class="btn btn-sm btn-icon {{ $hasDistribution ? 'btn-outline-success text-success' : 'btn-outline-secondary' }}"
-                        onclick="openDistributeModal({{ json_encode($r) }})"
-                        title="{{ $hasDistribution ? 'ดูหรือแก้ไขการระบุแจกจ่าย (แจ้งเตือนเมล)' : 'ระบุการแจกจ่าย (เป็นการแจ้งเตือนผ่านเมล)' }}">
-                        <i class="ti tabler-mail-forward"></i>
-                      </button>
+                      @if($isDiStep)
+                        <button type="button" class="btn btn-sm btn-icon btn-outline-success text-success"
+                          onclick="openDistributeModal({{ json_encode($r) }})"
+                          title="ดูหรือแก้ไขการระบุแจกจ่าย (แจ้งเตือนเมล)">
+                          <i class="ti tabler-mail-forward"></i>
+                        </button>
+                      @endif
                     @endif
                   @else
                     @if($isFinish)
-                      <span class="badge bg-label-success py-1 px-2"><i class="ti tabler-check me-1"></i>เสร็จสิ้นแล้ว</span>
+                      <button type="button" class="btn btn-sm btn-icon btn-outline-success text-success"
+                        onclick="openDistributeModal({{ json_encode($r) }})"
+                        title="ดูรายการแจกจ่ายเอกสารที่ประกาศใช้แล้ว">
+                        <i class="ti tabler-mail-check"></i>
+                      </button>
                     @else
-                      <span class="badge bg-label-secondary py-1 px-2">ยกเลิกแล้ว</span>
+                      <span class="badge bg-label-danger text-danger py-1 px-2 fw-semibold">
+                        <i class="ti tabler-x me-1"></i>ยกเลิกแล้ว
+                      </span>
                     @endif
                   @endif
 
@@ -390,14 +673,24 @@
             </tr>
           @empty
             <tr>
-              <td colspan="6" class="text-center py-5 text-muted">
-                <i class="ti tabler-database-off fs-1 opacity-50 mb-2 d-block"></i>
-                <p class="mb-0">ไม่พบรายการคำขอขึ้นทะเบียนในระบบ</p>
-              </td>
+              <td>-</td>
+              <td>ไม่พบรายการคำขอขึ้นทะเบียนในระบบ</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
             </tr>
           @endforelse
         </tbody>
       </table>
+      <div id="workflowNoFilterResults" class="d-none text-center py-5 text-muted border-top">
+        <i class="ti tabler-filter-off fs-1 opacity-50 mb-2 d-block text-secondary"></i>
+        <h6 class="fw-bold mb-1">ไม่พบข้อมูลที่ตรงกับเงื่อนไขการค้นหา</h6>
+        <p class="small text-muted mb-2">ลองปรับเปลี่ยนคำค้นหา หรือกดปุ่มล้างค่าตัวกรองเพื่อดูรายการทั้งหมด</p>
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="resetAllFilters()">
+          <i class="ti tabler-rotate me-1"></i>ล้างตัวกรองทั้งหมด
+        </button>
+      </div>
     </div>
   </div>
 
@@ -483,43 +776,117 @@
               </div>
             </div>
 
-            <!-- Target Department Checkbox Section (SS-MS-04) -->
-            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-              <label class="fw-bold text-dark mb-0 fs-6">
-                เลือกแผนกเป้าหมายสำหรับรับทราบเอกสาร <span class="text-danger">*</span>
-              </label>
-              <div class="btn-group btn-group-sm">
-                <button type="button" class="btn btn-outline-secondary btn-xs" id="btnSelectAllDepts" onclick="toggleSelectAllDepts(true)">
-                  <i class="ti tabler-checks me-1"></i>เลือกทั้งหมด
-                </button>
-                <button type="button" class="btn btn-outline-secondary btn-xs" onclick="toggleSelectAllDepts(false)">
-                  <i class="ti tabler-eraser me-1"></i>ล้างค่า
-                </button>
-              </div>
-            </div>
+            <!-- Hidden Input for Target Users (appkum_user) -->
+            <input type="hidden" name="target_users" id="targetUsersInput" value="[]">
 
-            <!-- Department Grid (3 Columns) -->
-            <div class="row g-2 mb-3" id="deptCheckboxGrid">
-              @foreach($ssms04Depts as $dCode => $dLabel)
-                <div class="col-md-4 col-sm-6">
-                  <label class="dept-checkbox-tile w-100" id="tile_{{ $dCode }}">
-                    <input type="checkbox" name="target_departments[]" value="{{ $dCode }}" class="form-check-input dept-chk mt-0" id="chk_{{ $dCode }}" onchange="updateTileStyle(this); updateEmailRecipientsPreview();">
-                    <span class="dept-label small">{{ $dLabel }}</span>
-                  </label>
+            <!-- Selection Mode Tabs: ระบุตามแผนก (SS-MS-04) vs ระบุรายบุคคล (appkum_user) -->
+            <div class="mb-3">
+              <ul class="nav nav-pills nav-fill bg-light p-1 rounded-2 border mb-3" id="distributeRecipientTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active py-2 fw-semibold d-flex align-items-center justify-content-center gap-2" id="tab-dept-btn" data-bs-toggle="pill" data-bs-target="#tab-depts-pane" type="button" role="tab" aria-selected="true">
+                    <i class="ti tabler-building fs-5"></i>
+                    <span>ระบุตามแผนก (SS-MS-04)</span>
+                    <span class="badge bg-secondary rounded-pill ms-1" id="tabBadgeDepts">0</span>
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link py-2 fw-semibold d-flex align-items-center justify-content-center gap-2" id="tab-users-btn" data-bs-toggle="pill" data-bs-target="#tab-users-pane" type="button" role="tab" aria-selected="false">
+                    <i class="ti tabler-user-check fs-5"></i>
+                    <span>ระบุรายบุคคล (appkum_user)</span>
+                    <span class="badge bg-secondary rounded-pill ms-1" id="tabBadgeUsers">0</span>
+                  </button>
+                </li>
+              </ul>
+
+              <div class="tab-content border-0 p-0" id="distributeTabsContent">
+                <!-- TAB 1: ตามแผนก (SS-MS-04) -->
+                <div class="tab-pane fade show active" id="tab-depts-pane" role="tabpanel" aria-labelledby="tab-dept-btn">
+                  <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                    <label class="fw-bold text-dark mb-0 fs-6">
+                      เลือกแผนกเป้าหมายสำหรับรับทราบเอกสาร <span class="text-danger">*</span>
+                    </label>
+                    <div class="btn-group btn-group-sm">
+                      <button type="button" class="btn btn-outline-secondary btn-xs" id="btnSelectAllDepts" onclick="toggleSelectAllDepts(true)">
+                        <i class="ti tabler-checks me-1"></i>เลือกทั้งหมด
+                      </button>
+                      <button type="button" class="btn btn-outline-secondary btn-xs" onclick="toggleSelectAllDepts(false)">
+                        <i class="ti tabler-eraser me-1"></i>ล้างค่า
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Department Grid (3 Columns) -->
+                  <div class="row g-2 mb-2" id="deptCheckboxGrid">
+                    @foreach($ssms04Depts as $dCode => $dLabel)
+                      <div class="col-md-4 col-sm-6">
+                        <label class="dept-checkbox-tile w-100" id="tile_{{ $dCode }}">
+                          <input type="checkbox" name="target_departments[]" value="{{ $dCode }}" class="form-check-input dept-chk mt-0" id="chk_{{ $dCode }}" onchange="updateTileStyle(this); updateEmailRecipientsPreview();">
+                          <span class="dept-label small">{{ $dLabel }}</span>
+                        </label>
+                      </div>
+                    @endforeach
+                  </div>
                 </div>
-              @endforeach
+
+                <!-- TAB 2: รายบุคคล (appkum_user) -->
+                <div class="tab-pane fade" id="tab-users-pane" role="tabpanel" aria-labelledby="tab-users-btn">
+                  <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                    <label class="fw-bold text-dark mb-0 fs-6">
+                      ค้นหาและเลือกบุคคลผู้รับเอกสาร (จากฐานข้อมูลพนักงาน Kumwell)
+                    </label>
+                    <div class="btn-group btn-group-sm">
+                      <button type="button" class="btn btn-outline-secondary btn-xs" onclick="clearSelectedUsers()">
+                        <i class="ti tabler-eraser me-1"></i>ล้างการเลือกบุคคล
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Search & Filter Controls -->
+                  <div class="row g-2 mb-2">
+                    <div class="col-md-7 col-12">
+                      <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0"><i class="ti tabler-search text-muted"></i></span>
+                        <input type="text" id="userSearchInput" class="form-control form-control-sm border-start-0" placeholder="พิมพ์ชื่อ, รหัสพนักงาน หรืออีเมล..." oninput="filterUserList()">
+                      </div>
+                    </div>
+                    <div class="col-md-5 col-12">
+                      <select id="userDeptFilter" class="form-select form-select-sm" onchange="filterUserList()">
+                        <option value="">-- แผนกทั้งหมด (ทุกฝ่าย) --</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Selected User Badges Bar -->
+                  <div id="selectedUsersChipsWrap" class="p-2 bg-light rounded-2 border mb-2" style="display: none;">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                      <small class="fw-bold text-dark">บุคคลที่เลือกแล้ว (<span id="selectedUsersCountLabel">0</span> ท่าน):</small>
+                    </div>
+                    <div id="selectedUsersChips" class="d-flex flex-wrap gap-1"></div>
+                  </div>
+
+                  <!-- User Selection List (Scrollable Card Grid) -->
+                  <div class="border rounded p-2 bg-white" style="max-height: 240px; overflow-y: auto;" id="userScrollContainer">
+                    <div class="row g-2" id="userCardsGrid">
+                      <!-- Rendered by JavaScript -->
+                    </div>
+                    <div id="userEmptyMsg" class="text-center py-4 text-muted small d-none">
+                      <i class="ti tabler-user-off fs-3 d-block mb-1"></i>ไม่พบข้อมูลพนักงานที่ตรงกับเงื่อนไขการค้นหา
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <!-- Real-time Email Preview Box -->
             <div class="bg-light border rounded p-3 mb-3">
-              <div class="d-flex justify-content-between align-items-center mb-1">
+              <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
                 <span class="small fw-bold text-dark d-flex align-items-center">
                   <i class="ti tabler-at me-1 theme-email-icon"></i>รายชื่ออีเมลผู้รับที่จะได้รับการแจ้งเตือนอัตโนมัติ:
                 </span>
-                <span class="badge rounded-pill fw-bold" id="emailRecipientCount">0 แผนก</span>
+                <span class="badge rounded-pill fw-bold" id="emailRecipientCount">0 แผนก / 0 บุคคล</span>
               </div>
               <div id="emailRecipientBadges" class="d-flex flex-wrap gap-1 mt-2">
-                <em class="text-muted small">ยังไม่ได้เลือกแผนก</em>
+                <em class="text-muted small">ยังไม่ได้เลือกแผนกหรือบุคคล</em>
               </div>
             </div>
 
@@ -540,14 +907,28 @@
 
           </div>
 
-          <!-- Modal Footer (Only ONE Button: บันทึกการแจกจ่าย) -->
+          <!-- Modal Footer: ปรับตามขั้นตอน (Step 3: มีตัวเลือกแจกจ่ายแผนกที่เลือก หรืออนุมัติยังไม่ส่งเมล) -->
           <div class="modal-footer border-top py-3 px-4 bg-light d-flex justify-content-between align-items-center">
             <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal">
               ยกเลิก
             </button>
-            <button type="submit" name="action_after" value="save_only" id="btnSaveOnly" class="btn btn-primary px-4 fw-bold shadow-xs">
-              <i class="ti tabler-device-floppy me-1"></i><span id="btnSaveOnlyText">บันทึกการแจกจ่าย</span>
-            </button>
+            
+            <!-- Footer Buttons for Step 4: รอแจกจ่าย (CEO อนุมัติแล้ว -> เลือกแจกจ่ายก่อนเสร็จสิ้น) -->
+            <div id="distributeFooterStep3" class="d-none align-items-center gap-2 flex-wrap">
+              <button type="submit" name="action_after" value="approve_no_email" class="btn btn-outline-primary px-3 fw-bold" title="บันทึกการแจกจ่ายและประกาศใช้เอกสารโดยยังไม่ส่งอีเมล">
+                <i class="ti tabler-check me-1"></i>เสร็จสิ้น (ยังไม่ส่งเมล)
+              </button>
+              <button type="submit" name="action_after" value="approve_and_distribute" class="btn btn-success px-4 fw-bold shadow-xs" title="แจกจ่ายเอกสารไปยังแผนกที่เลือกและประกาศใช้เสร็จสิ้น">
+                <i class="ti tabler-mail-forward me-1"></i>แจกจ่ายแผนกที่เลือก &amp; เสร็จสิ้น
+              </button>
+            </div>
+
+            <!-- Footer Buttons for Step 1, Step 2, and Finished documents -->
+            <div id="distributeFooterDefault" class="d-flex align-items-center gap-2">
+              <button type="submit" name="action_after" value="save_only" id="btnSaveOnly" class="btn btn-primary px-4 fw-bold shadow-xs">
+                <i class="ti tabler-device-floppy me-1"></i><span id="btnSaveOnlyText">บันทึกการแจกจ่าย</span>
+              </button>
+            </div>
           </div>
 
         </form>
@@ -726,6 +1107,7 @@
   <form id="approveForm" method="POST" action="" style="display: none;">
     @csrf
     <input type="hidden" name="action" value="approve">
+    <input type="hidden" name="send_email" id="approveFormSendEmail" value="0">
   </form>
 
 @endsection
@@ -733,41 +1115,466 @@
 @section('page-script')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-  // Filter table rows by workflow step
+  // ==========================================
+  // ADVANCED WORKFLOW FILTER & SEARCH LOGIC
+  // ==========================================
+  let currentStepFilter = 'all';
+  const workflowFilterState = {
+    keyword: '',
+    step: 'all',
+    docType: '',
+    department: '',
+    actionType: '',
+    dateFrom: '',
+    dateTo: ''
+  };
+
+  function matchWorkflowRow(row) {
+    if (!row) return true;
+
+    const rowStep = row.getAttribute('data-step') || '';
+    const rowStatus = (row.getAttribute('data-status') || '').toLowerCase();
+    const rowDar = (row.getAttribute('data-dar') || '').toLowerCase();
+    const rowCode = (row.getAttribute('data-code') || '').toLowerCase();
+    const rowName = (row.getAttribute('data-name') || '').toLowerCase();
+    const rowType = (row.getAttribute('data-type') || '').toUpperCase();
+    const rowDept = (row.getAttribute('data-dept') || '').toUpperCase();
+    const rowAction = (row.getAttribute('data-action') || '').toLowerCase();
+    const rowDate = (row.getAttribute('data-date') || '');
+
+    // 1. Step / Status filter
+    if (workflowFilterState.step && workflowFilterState.step !== 'all') {
+      if (workflowFilterState.step === 'finish') {
+        if (!(rowStep === 'finish' || rowStatus === 'completed')) return false;
+      } else if (workflowFilterState.step === 'cancelled') {
+        if (!(rowStep === 'cancelled' || rowStatus === 'cancelled' || rowStatus === 'rejected')) return false;
+      } else {
+        if (String(rowStep) !== String(workflowFilterState.step)) return false;
+      }
+    }
+
+    // 2. Keyword filter (searches DAR no, doc code, doc name, department)
+    if (workflowFilterState.keyword) {
+      const kw = workflowFilterState.keyword.toLowerCase().trim();
+      const textMatch = rowDar.includes(kw) || rowCode.includes(kw) || rowName.includes(kw) || rowDept.toLowerCase().includes(kw);
+      if (!textMatch) return false;
+    }
+
+    // 3. Document Type filter
+    if (workflowFilterState.docType) {
+      if (rowType !== workflowFilterState.docType.toUpperCase()) return false;
+    }
+
+    // 4. Department filter
+    if (workflowFilterState.department) {
+      if (!rowDept.includes(workflowFilterState.department.toUpperCase())) return false;
+    }
+
+    // 5. Action Type filter
+    if (workflowFilterState.actionType) {
+      if (!rowAction.includes(workflowFilterState.actionType.toLowerCase())) return false;
+    }
+
+    // 6. Date From filter
+    if (workflowFilterState.dateFrom && rowDate) {
+      if (rowDate < workflowFilterState.dateFrom) return false;
+    }
+
+    // 7. Date To filter
+    if (workflowFilterState.dateTo && rowDate) {
+      if (rowDate > workflowFilterState.dateTo) return false;
+    }
+
+    return true;
+  }
+
+  // Attach DataTables custom filter when jQuery & DataTables are loaded
+  if (typeof jQuery !== 'undefined' && jQuery.fn && jQuery.fn.dataTable) {
+    jQuery.fn.dataTable.ext.errMode = 'none'; // Suppress browser alert popups for DataTables
+    jQuery.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+      if (!settings.nTable || settings.nTable.id !== 'workflowTable') return true;
+
+      const row = settings.aoData[dataIndex] ? settings.aoData[dataIndex].nTr : null;
+      if (!row) return true;
+
+      return matchWorkflowRow(row);
+    });
+  }
+
+  // Filter table rows by workflow step (syncs with top pill buttons & stats cards)
   function filterByStep(step) {
-    const rows = document.querySelectorAll('.workflow-row');
-    const buttons = document.querySelectorAll('.step-filter-btn');
-    
-    buttons.forEach(btn => btn.classList.remove('active'));
+    const stepVal = String(step);
+    currentStepFilter = stepVal;
+    workflowFilterState.step = stepVal;
 
-    if (step === 'all') {
-      document.getElementById('btnFilterAll').classList.add('active');
-      rows.forEach(r => r.style.display = '');
+    const stepSelect = document.getElementById('filterStep');
+    if (stepSelect) {
+      stepSelect.value = stepVal;
+    }
+
+    updateStepPillsUI(stepVal);
+    applyWorkflowFilter(false); // don't overwrite step from select
+  }
+
+  // Update visual state of top step pill buttons (Dynamic)
+  function updateStepPillsUI(step) {
+    const stepVal = String(step);
+    document.querySelectorAll('.step-filter-btn[data-filter-step]').forEach(btn => {
+      const btnStep = btn.getAttribute('data-filter-step');
+      const color = btn.getAttribute('data-btn-color') || 'primary';
+      const isWarning = color === 'warning';
+      if (btnStep === stepVal) {
+        btn.className = `btn btn-sm btn-${color} ${isWarning ? 'text-dark' : 'text-white'} fw-bold step-filter-btn active`;
+      } else {
+        btn.className = `btn btn-sm btn-outline-${color} ${isWarning ? 'text-dark' : ''} fw-medium step-filter-btn`;
+      }
+    });
+  }
+
+  // Main filter function triggered on changes or search button
+  function applyWorkflowFilter(syncStepFromSelect = true) {
+    if (syncStepFromSelect) {
+      const stepSelect = document.getElementById('filterStep');
+      const stepVal = stepSelect ? stepSelect.value : 'all';
+      currentStepFilter = stepVal;
+      workflowFilterState.step = stepVal;
+      updateStepPillsUI(stepVal);
+    }
+
+    workflowFilterState.keyword = (document.getElementById('filterKeyword')?.value || '').trim();
+    workflowFilterState.docType = document.getElementById('filterDocType')?.value || '';
+    workflowFilterState.department = document.getElementById('filterDept')?.value || '';
+    workflowFilterState.actionType = document.getElementById('filterActionType')?.value || '';
+    workflowFilterState.dateFrom = document.getElementById('filterDateFrom')?.value || '';
+    workflowFilterState.dateTo = document.getElementById('filterDateTo')?.value || '';
+
+    // Calculate active filter count (excluding default 'all')
+    let activeCount = 0;
+    if (workflowFilterState.keyword) activeCount++;
+    if (workflowFilterState.step && workflowFilterState.step !== 'all') activeCount++;
+    if (workflowFilterState.docType) activeCount++;
+    if (workflowFilterState.department) activeCount++;
+    if (workflowFilterState.actionType) activeCount++;
+    if (workflowFilterState.dateFrom) activeCount++;
+    if (workflowFilterState.dateTo) activeCount++;
+
+    const badge = document.getElementById('filterActiveBadge');
+    const quickClear = document.getElementById('btnClearQuickFilter');
+
+    if (badge) {
+      if (activeCount > 0) {
+        badge.textContent = `กรองอยู่ ${activeCount} เงื่อนไข`;
+        badge.classList.remove('d-none');
+      } else {
+        badge.classList.add('d-none');
+      }
+    }
+
+    if (quickClear) {
+      if (activeCount > 0) {
+        quickClear.classList.remove('d-none');
+      } else {
+        quickClear.classList.add('d-none');
+      }
+    }
+
+    // Apply filtering to DataTable or DOM fallback
+    let visibleCount = 0;
+    const allRows = document.querySelectorAll('.workflow-row');
+    const totalCount = allRows.length;
+
+    if (typeof $ !== 'undefined' && $.fn.DataTable && $.fn.DataTable.isDataTable('#workflowTable')) {
+      $('#workflowTable').DataTable().draw();
+      visibleCount = $('#workflowTable').DataTable().rows({ filter: 'applied' }).count();
     } else {
-      if (step === '1') document.getElementById('btnFilterStep1').classList.add('active');
-      if (step === '2') document.getElementById('btnFilterStep2').classList.add('active');
-      if (step === '3') document.getElementById('btnFilterStep3').classList.add('active');
-      if (step === '4' && document.getElementById('btnFilterFinish')) document.getElementById('btnFilterFinish').classList.add('active');
-
-      rows.forEach(r => {
-        if (r.getAttribute('data-step') === String(step)) {
-          r.style.display = '';
-        } else {
-          r.style.display = 'none';
-        }
+      allRows.forEach(r => {
+        const isMatch = matchWorkflowRow(r);
+        r.style.display = isMatch ? '' : 'none';
+        if (isMatch) visibleCount++;
       });
+    }
+
+    // Update result count label
+    const countEl = document.getElementById('filterResultCountText');
+    if (countEl) {
+      countEl.innerHTML = `แสดง <strong class="text-primary">${visibleCount}</strong> จากทั้งหมด ${totalCount} รายการ`;
+    }
+
+    // Show/hide empty state message if zero results
+    const noResultMsg = document.getElementById('workflowNoFilterResults');
+    if (noResultMsg) {
+      if (visibleCount === 0 && totalCount > 0) {
+        noResultMsg.classList.remove('d-none');
+      } else {
+        noResultMsg.classList.add('d-none');
+      }
     }
   }
 
-  // Validate before submitting distribute form
+  // Reset all filter inputs
+  function resetAllFilters() {
+    const kw = document.getElementById('filterKeyword');
+    const step = document.getElementById('filterStep');
+    const type = document.getElementById('filterDocType');
+    const dept = document.getElementById('filterDept');
+    const action = document.getElementById('filterActionType');
+    const dFrom = document.getElementById('filterDateFrom');
+    const dTo = document.getElementById('filterDateTo');
+
+    if (kw) kw.value = '';
+    if (step) step.value = 'all';
+    if (type) type.value = '';
+    if (dept) dept.value = '';
+    if (action) action.value = '';
+    if (dFrom) dFrom.value = '';
+    if (dTo) dTo.value = '';
+
+    applyWorkflowFilter(true);
+  }
+
+  // Debounced typing for keyword
+  let filterKeywordTimeout = null;
+  function handleFilterKeyup(e) {
+    if (e.key === 'Enter') {
+      applyWorkflowFilter(true);
+      return;
+    }
+    clearTimeout(filterKeywordTimeout);
+    filterKeywordTimeout = setTimeout(() => {
+      applyWorkflowFilter(true);
+    }, 250);
+  }
+
+  // Close filter panel helper
+  function closeFilterPanel() {
+    const filterCollapseEl = document.getElementById('workflowFilterPanel');
+    if (filterCollapseEl && typeof bootstrap !== 'undefined') {
+      const bsCollapse = bootstrap.Collapse.getInstance(filterCollapseEl) || new bootstrap.Collapse(filterCollapseEl, { toggle: false });
+      bsCollapse.hide();
+    }
+  }
+
+  // Initialize filter state on page load
+  document.addEventListener('DOMContentLoaded', function() {
+    // Setup Collapse button listener for Open/Close toggle
+    const filterCollapseEl = document.getElementById('workflowFilterPanel');
+    if (filterCollapseEl) {
+      filterCollapseEl.addEventListener('show.bs.collapse', function () {
+        const label = document.getElementById('filterToggleLabel');
+        const icon = document.getElementById('filterChevronIcon');
+        const btn = document.getElementById('btnToggleFilterCollapse');
+        if (label) label.textContent = 'ปิดตัวกรอง';
+        if (icon) icon.classList.add('rotate-180');
+        if (btn) {
+          btn.classList.remove('btn-outline-primary');
+          btn.classList.add('btn-primary');
+        }
+      });
+      filterCollapseEl.addEventListener('hide.bs.collapse', function () {
+        const label = document.getElementById('filterToggleLabel');
+        const icon = document.getElementById('filterChevronIcon');
+        const btn = document.getElementById('btnToggleFilterCollapse');
+        if (label) label.textContent = 'เปิดตัวกรอง';
+        if (icon) icon.classList.remove('rotate-180');
+        if (btn) {
+          btn.classList.remove('btn-primary');
+          btn.classList.add('btn-outline-primary');
+        }
+      });
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const stepParam = urlParams.get('step');
+    if (stepParam) {
+      setTimeout(() => filterByStep(stepParam), 150);
+    } else {
+      filterByStep('all');
+    }
+  });
+
+  // ==========================================
+  // APPKUM_USER EMPLOYEE SELECTION LOGIC
+  // ==========================================
+  const allAppUsers = @json($appUsers ?? []);
+  let selectedUsersMap = new Map(); // key: userId (int), value: user object
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>"']/g, function(m) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+    });
+  }
+
+  // Populate department filter dropdown
+  function initUserDeptFilter() {
+    const deptSelect = document.getElementById('userDeptFilter');
+    if (!deptSelect) return;
+    
+    const depts = new Set();
+    allAppUsers.forEach(u => {
+      if (u.dept_name) depts.add(u.dept_name);
+    });
+
+    const sortedDepts = Array.from(depts).sort();
+    let optionsHtml = '<option value="">-- แผนกทั้งหมด (ทุกฝ่าย) --</option>';
+    sortedDepts.forEach(d => {
+      optionsHtml += `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`;
+    });
+    deptSelect.innerHTML = optionsHtml;
+  }
+
+  // Render user cards in scrollable container
+  function renderUserCards(users) {
+    const grid = document.getElementById('userCardsGrid');
+    const emptyMsg = document.getElementById('userEmptyMsg');
+    if (!grid) return;
+
+    if (!users || users.length === 0) {
+      grid.innerHTML = '';
+      if (emptyMsg) emptyMsg.classList.remove('d-none');
+      return;
+    }
+
+    if (emptyMsg) emptyMsg.classList.add('d-none');
+
+    grid.innerHTML = users.map(u => {
+      const isSelected = selectedUsersMap.has(Number(u.id));
+      const initials = (u.name || 'U').substring(0, 2).toUpperCase();
+      const avatarHtml = u.profile_pic 
+        ? `<img src="${escapeHtml(u.profile_pic)}" class="user-select-avatar" alt="${escapeHtml(u.name)}">`
+        : `<span class="user-select-avatar">${escapeHtml(initials)}</span>`;
+
+      return `
+        <div class="col-md-6 col-12 user-card-col" id="userCardCol_${u.id}">
+          <div class="user-select-tile ${isSelected ? 'is-checked' : ''}" id="userTile_${u.id}" onclick="toggleUserCard(${u.id}, event)">
+            <div class="form-check m-0 flex-shrink-0">
+              <input class="form-check-input user-chk" type="checkbox" id="userChk_${u.id}" value="${u.id}" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleUserSelection(${u.id}, this.checked);">
+            </div>
+            ${avatarHtml}
+            <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
+              <div class="d-flex align-items-center gap-1">
+                <span class="fw-bold text-dark small text-truncate" title="${escapeHtml(u.name)}">${escapeHtml(u.name)}</span>
+                <span class="badge bg-label-secondary font-monospace flex-shrink-0" style="font-size: 0.65rem;">${escapeHtml(u.emp_code)}</span>
+              </div>
+              <div class="d-flex align-items-center justify-content-between text-muted" style="font-size: 0.70rem;">
+                <span class="text-truncate" title="${escapeHtml(u.dept_name)}">${escapeHtml(u.dept_name)}</span>
+                <span class="text-truncate ms-1" title="${escapeHtml(u.email || '-')}">${escapeHtml(u.email || '-')}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Filter user cards by search input and department select
+  function filterUserList() {
+    const searchVal = (document.getElementById('userSearchInput')?.value || '').toLowerCase().trim();
+    const deptVal = (document.getElementById('userDeptFilter')?.value || '').trim();
+
+    const filtered = allAppUsers.filter(u => {
+      const matchDept = !deptVal || u.dept_name === deptVal;
+      const matchSearch = !searchVal || 
+        (u.name && u.name.toLowerCase().includes(searchVal)) ||
+        (u.emp_code && u.emp_code.toLowerCase().includes(searchVal)) ||
+        (u.email && u.email.toLowerCase().includes(searchVal)) ||
+        (u.dept_name && u.dept_name.toLowerCase().includes(searchVal));
+
+      return matchDept && matchSearch;
+    });
+
+    renderUserCards(filtered);
+  }
+
+  // Toggle user card selection when clicking on tile
+  function toggleUserCard(userId, event) {
+    const chk = document.getElementById('userChk_' + userId);
+    if (!chk) return;
+    chk.checked = !chk.checked;
+    toggleUserSelection(userId, chk.checked);
+  }
+
+  // Toggle user selection state
+  function toggleUserSelection(userId, isChecked) {
+    const numId = Number(userId);
+    const tile = document.getElementById('userTile_' + userId);
+    const chk = document.getElementById('userChk_' + userId);
+
+    if (isChecked) {
+      const userObj = allAppUsers.find(u => Number(u.id) === numId);
+      if (userObj) {
+        selectedUsersMap.set(numId, userObj);
+      }
+      if (tile) tile.classList.add('is-checked');
+      if (chk) chk.checked = true;
+    } else {
+      selectedUsersMap.delete(numId);
+      if (tile) tile.classList.remove('is-checked');
+      if (chk) chk.checked = false;
+    }
+
+    updateSelectedUsersUI();
+    updateEmailRecipientsPreview();
+  }
+
+  // Clear all selected individual users
+  function clearSelectedUsers() {
+    selectedUsersMap.clear();
+    document.querySelectorAll('.user-chk').forEach(chk => { chk.checked = false; });
+    document.querySelectorAll('.user-select-tile').forEach(tile => { tile.classList.remove('is-checked'); });
+    updateSelectedUsersUI();
+    updateEmailRecipientsPreview();
+  }
+
+  // Remove individual user from selected chips
+  function removeSelectedUser(userId) {
+    toggleUserSelection(userId, false);
+  }
+
+  // Update selected users chip list, badge counters, and hidden input
+  function updateSelectedUsersUI() {
+    const chipsWrap = document.getElementById('selectedUsersChipsWrap');
+    const chipsContainer = document.getElementById('selectedUsersChips');
+    const countLabel = document.getElementById('selectedUsersCountLabel');
+    const tabBadge = document.getElementById('tabBadgeUsers');
+    const hiddenInput = document.getElementById('targetUsersInput');
+
+    const usersArr = Array.from(selectedUsersMap.values());
+    const count = usersArr.length;
+
+    if (tabBadge) tabBadge.textContent = count;
+    if (countLabel) countLabel.textContent = count;
+    if (hiddenInput) hiddenInput.value = JSON.stringify(usersArr);
+
+    if (count === 0) {
+      if (chipsWrap) chipsWrap.style.display = 'none';
+      if (chipsContainer) chipsContainer.innerHTML = '';
+      return;
+    }
+
+    if (chipsWrap) chipsWrap.style.display = 'block';
+    if (chipsContainer) {
+      chipsContainer.innerHTML = usersArr.map(u => `
+        <span class="user-chip">
+          <i class="ti tabler-user" style="font-size: 0.8rem;"></i>
+          <strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.emp_code)})
+          <span class="btn-remove" onclick="removeSelectedUser(${u.id})" title="ลบออก">&times;</span>
+        </span>
+      `).join('');
+    }
+  }
+
+  // Validate before submitting distribute form (must select at least 1 dept or 1 user)
   function validateDistributeForm() {
-    const checked = document.querySelectorAll('.dept-chk:checked');
-    if (checked.length === 0) {
+    const checkedDepts = document.querySelectorAll('.dept-chk:checked');
+    const userCount = selectedUsersMap.size;
+
+    if (checkedDepts.length === 0 && userCount === 0) {
       if (typeof Swal !== 'undefined') {
         Swal.fire({
           icon: 'warning',
-          title: 'ยังไม่ได้เลือกแผนกเป้าหมาย',
-          text: 'กรุณาเลือกแผนกเป้าหมายสำหรับรับทราบเอกสารอย่างน้อย 1 แผนก ก่อนบันทึกการแจกจ่าย',
+          title: 'ยังไม่ได้เลือกผู้รับเอกสาร',
+          text: 'กรุณาเลือกแผนกเป้าหมาย หรือระบุบุคคลผู้รับอย่างน้อย 1 รายการ ก่อนบันทึกการแจกจ่าย',
           confirmButtonText: 'ตกลง',
           customClass: {
             confirmButton: 'btn btn-primary px-4 fw-bold'
@@ -775,10 +1582,17 @@
           buttonsStyling: false
         });
       } else {
-        alert('⚠️ กรุณาเลือกแผนกเป้าหมายสำหรับรับทราบเอกสารอย่างน้อย 1 แผนก');
+        alert('⚠️ กรุณาเลือกแผนกเป้าหมาย หรือระบุบุคคลผู้รับอย่างน้อย 1 รายการ ก่อนบันทึกการแจกจ่าย');
       }
       return false;
     }
+
+    // Ensure hidden input is updated
+    const hiddenInput = document.getElementById('targetUsersInput');
+    if (hiddenInput) {
+      hiddenInput.value = JSON.stringify(Array.from(selectedUsersMap.values()));
+    }
+
     return true;
   }
 
@@ -823,7 +1637,7 @@
 
     if (isFinish) {
       currentStepKey = 'finish';
-      stepNum = 4;
+      stepNum = 5;
     } else if (item.step_number) {
       stepNum = parseInt(item.step_number);
       currentStepKey = 'step' + stepNum;
@@ -831,7 +1645,8 @@
       if (item.current_step.includes('Step 1')) { stepNum = 1; currentStepKey = 'step1'; }
       else if (item.current_step.includes('Step 2')) { stepNum = 2; currentStepKey = 'step2'; }
       else if (item.current_step.includes('Step 3')) { stepNum = 3; currentStepKey = 'step3'; }
-      else if (item.current_step.includes('Finish')) { stepNum = 4; currentStepKey = 'finish'; }
+      else if (item.current_step.includes('Step 4') || item.current_step.includes('แจกจ่าย')) { stepNum = 4; currentStepKey = 'step4'; }
+      else if (item.current_step.includes('Finish')) { stepNum = 5; currentStepKey = 'finish'; }
     }
 
     // Store active step theme on modal element
@@ -885,20 +1700,19 @@
       if (noticeCheckWrap) noticeCheckWrap.style.display = "block";
       if (noticeCheckLabel) noticeCheckLabel.innerHTML = '<i class="ti tabler-check text-info me-1"></i>QMR ได้ทบทวนความถูกต้องและรายชื่อหน่วยงานรับทราบเรียบร้อยแล้ว';
       if (emailTitle) emailTitle.textContent = "ระบบการแจ้งเตือนผ่านอีเมล (Email Notification - Step 2 QMR Review)";
-    } else if (currentStepKey === 'step3') {
-      // Step 3: Primary / Blue (CEO Approval)
-      if (icon) icon.className = "ti tabler-crown text-primary fs-4";
-      if (badge) { badge.textContent = "Step 3: CEO อนุมัติ"; badge.className = "badge bg-primary text-white fw-bold"; }
-      if (title) title.textContent = "การพิจารณาอนุมัติประกาศใช้เอกสาร & ส่งเมลแจ้งเตือน (CEO Approval)";
-      if (subtitle) subtitle.textContent = "CEO อนุมัติขั้นสุดท้าย เมื่อกดอนุมัติ ระบบจะจัดส่งอีเมลแจ้งเตือนไปยังทุกแผนกที่ระบุโดยอัตโนมัติ";
+    } else if (currentStepKey === 'step4' || currentStepKey === 'step3') {
+      // Step 4: Primary / Blue (Distribution - CEO Approved)
+      if (icon) icon.className = "ti tabler-mail-forward text-primary fs-4";
+      if (badge) { badge.textContent = "Step 4: รอแจกจ่าย (CEO อนุมัติแล้ว)"; badge.className = "badge bg-primary text-white fw-bold"; }
+      if (title) title.textContent = "ระบุการแจกจ่ายเอกสารและประกาศใช้ (Distribution)";
+      if (subtitle) subtitle.textContent = "CEO ได้ลงนามอนุมัติเอกสารแล้ว กรุณาเลือกแผนกเป้าหมายเพื่อแจกจ่ายและประกาศใช้ให้เสร็จสิ้นสมบูรณ์";
 
       if (notice) notice.className = "alert alert-primary border border-primary bg-primary bg-opacity-10 p-3 rounded-2 mb-3";
-      if (noticeIcon) noticeIcon.className = "ti tabler-bell-ringing text-primary fs-3 flex-shrink-0 mt-0.5";
-      if (noticeTitle) noticeTitle.textContent = "การส่งอีเมลแจ้งเตือนทุกหน่วยงานเมื่อ CEO อนุมัติ";
-      if (noticeText) noticeText.innerHTML = "ในขั้นตอนนี้ เมื่อ CEO ลงนามอนุมัติเสร็จสิ้น ระบบจะทำการส่งอีเมลแจ้งเตือนการประกาศใช้เอกสารไปยังหน่วยงานเป้าหมายทั้งหมดทันที";
-      if (noticeCheckWrap) noticeCheckWrap.style.display = "block";
-      if (noticeCheckLabel) noticeCheckLabel.innerHTML = '<i class="ti tabler-check text-primary me-1"></i>ยืนยันความพร้อมในการประกาศใช้และจัดส่งอีเมลแจ้งเตือนอัตโนมัติ';
-      if (emailTitle) emailTitle.textContent = "ระบบการแจ้งเตือนผ่านอีเมล (Email Notification - Step 3 CEO Approval)";
+      if (noticeIcon) noticeIcon.className = "ti tabler-adjustments-alt text-primary fs-3 flex-shrink-0 mt-0.5";
+      if (noticeTitle) noticeTitle.textContent = "CEO อนุมัติแล้ว: กรุณาเลือกแผนกเป้าหมายสำหรับแจกจ่าย";
+      if (noticeText) noticeText.innerHTML = "ท่านสามารถเลือกติ๊กเฉพาะแผนกที่เกี่ยวข้องได้ตามจริง แล้วกด <strong>'แจกจ่ายแผนกที่เลือก & เสร็จสิ้น'</strong> หรือเลือก <strong>'เสร็จสิ้น (ยังไม่ส่งเมล)'</strong> เพื่อประกาศใช้เอกสารเสร็จสิ้นโดยไม่ส่งเมลแจ้งเวียน";
+      if (noticeCheckWrap) noticeCheckWrap.style.display = "none";
+      if (emailTitle) emailTitle.textContent = "ระบบการแจ้งเตือนผ่านอีเมล (Email Notification - Step 4 Distribution)";
     } else {
       // Finish: Success / Green (Completed)
       if (icon) icon.className = "ti tabler-circle-check text-success fs-4";
@@ -914,7 +1728,24 @@
       if (emailTitle) emailTitle.textContent = "ระบบการแจ้งเตือนผ่านอีเมล (Email Notification - Completed)";
     }
 
-    // Clear all checkboxes first
+    // Toggle footer buttons based on step
+    const footerStep3 = document.getElementById('distributeFooterStep3');
+    const footerDefault = document.getElementById('distributeFooterDefault');
+    if (footerStep3 && footerDefault) {
+      if (currentStepKey === 'step3' || currentStepKey === 'step4') {
+        footerStep3.classList.remove('d-none');
+        footerStep3.classList.add('d-flex');
+        footerDefault.classList.add('d-none');
+        footerDefault.classList.remove('d-flex');
+      } else {
+        footerStep3.classList.add('d-none');
+        footerStep3.classList.remove('d-flex');
+        footerDefault.classList.remove('d-none');
+        footerDefault.classList.add('d-flex');
+      }
+    }
+
+    // Clear all department checkboxes first
     document.querySelectorAll('.dept-chk').forEach(chk => {
       chk.checked = false;
       const tile = document.getElementById('tile_' + chk.value);
@@ -931,6 +1762,37 @@
         if (tile) tile.classList.add('is-checked');
       }
     });
+
+    // Initialize Employee Users (appkum_user)
+    initUserDeptFilter();
+    const searchInput = document.getElementById('userSearchInput');
+    if (searchInput) searchInput.value = '';
+    const deptFilter = document.getElementById('userDeptFilter');
+    if (deptFilter) deptFilter.value = '';
+
+    // Clear and restore previously saved individual users
+    selectedUsersMap.clear();
+    let savedUsers = item.target_users || [];
+    if (typeof savedUsers === 'string') {
+      try { savedUsers = JSON.parse(savedUsers); } catch(e) { savedUsers = []; }
+    }
+    if (Array.isArray(savedUsers)) {
+      savedUsers.forEach(u => {
+        if (u && (u.id || u.emp_code)) {
+          const numId = Number(u.id);
+          selectedUsersMap.set(numId, u);
+        }
+      });
+    }
+
+    renderUserCards(allAppUsers);
+    updateSelectedUsersUI();
+
+    // Default to first tab (ระบุตามแผนก)
+    const tabDeptBtn = document.getElementById('tab-dept-btn');
+    if (tabDeptBtn && typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+      bootstrap.Tab.getOrCreateInstance(tabDeptBtn).show();
+    }
 
     updateEmailRecipientsPreview();
 
@@ -960,45 +1822,84 @@
     }
   }
 
-  // Update live preview of recipient emails
+  // Update live preview of recipient emails (Departments + Individual Users)
   function updateEmailRecipientsPreview() {
     const modalEl = document.getElementById('distributeModal');
-    const checked = Array.from(document.querySelectorAll('.dept-chk:checked')).map(c => c.value);
+    const checkedDepts = Array.from(document.querySelectorAll('.dept-chk:checked')).map(c => c.value);
+    const selectedUsers = Array.from(selectedUsersMap.values());
     const container = document.getElementById('emailRecipientBadges');
     const countBadge = document.getElementById('emailRecipientCount');
+    const tabBadgeDepts = document.getElementById('tabBadgeDepts');
+    const tabBadgeUsers = document.getElementById('tabBadgeUsers');
     const activeTheme = (modalEl && modalEl.dataset.activeTheme) ? modalEl.dataset.activeTheme : 'step1';
     
-    countBadge.textContent = checked.length + ' แผนก';
+    if (tabBadgeDepts) tabBadgeDepts.textContent = checkedDepts.length;
+    if (tabBadgeUsers) tabBadgeUsers.textContent = selectedUsers.length;
 
-    if (checked.length === 0) {
-      container.innerHTML = '<em class="text-muted small">ยังไม่ได้เลือกแผนก</em>';
+    const countParts = [];
+    if (checkedDepts.length > 0) countParts.push(checkedDepts.length + ' แผนก');
+    if (selectedUsers.length > 0) countParts.push(selectedUsers.length + ' บุคคล');
+    countBadge.textContent = countParts.length > 0 ? countParts.join(' + ') : '0 รายการ';
+
+    if (checkedDepts.length === 0 && selectedUsers.length === 0) {
+      container.innerHTML = '<em class="text-muted small">ยังไม่ได้เลือกแผนกหรือบุคคล</em>';
       return;
     }
 
     let badgeClass = 'bg-label-warning text-dark border border-warning border-opacity-25';
     if (activeTheme === 'step2') badgeClass = 'bg-label-info text-info border border-info border-opacity-25';
-    else if (activeTheme === 'step3') badgeClass = 'bg-label-primary text-primary border border-primary border-opacity-25';
+    else if (activeTheme === 'step3' || activeTheme === 'step4') badgeClass = 'bg-label-primary text-primary border border-primary border-opacity-25';
     else if (activeTheme === 'finish') badgeClass = 'bg-label-success text-success border border-success border-opacity-25';
 
-    container.innerHTML = checked.map(code => {
+    let badgesHtml = '';
+
+    // Department recipient badges
+    checkedDepts.forEach(code => {
       const email = code.toLowerCase() + '@kumwell.com';
-      return `<span class="badge ${badgeClass} font-monospace py-1 px-2" style="font-size: 0.74rem;"><i class="ti tabler-mail me-1"></i>${email}</span>`;
-    }).join(' ');
+      badgesHtml += `<span class="badge ${badgeClass} font-monospace py-1 px-2" style="font-size: 0.74rem;"><i class="ti tabler-building me-1"></i>${email}</span> `;
+    });
+
+    // Individual user recipient badges
+    selectedUsers.forEach(u => {
+      const email = u.email ? u.email : (u.emp_code ? u.emp_code + '@kumwell.com' : '-');
+      badgesHtml += `<span class="badge ${badgeClass} py-1 px-2" style="font-size: 0.74rem;"><i class="ti tabler-user me-1"></i>${escapeHtml(u.name)} (${escapeHtml(email)})</span> `;
+    });
+
+    container.innerHTML = badgesHtml;
   }
 
-  // Handle Approve button click (Enforce Rule 1 Checkpoint!)
+  // Dynamic workflow steps from backend (workflow_steps table)
+  const WORKFLOW_STEPS = @json($workflowSteps ?? []);
+
+  // Handle Approve button click (Dynamic according to Backend workflow_steps)
   function triggerApprove(item) {
-    const step = item.step_number || (item.current_step && item.current_step.includes('Step 1') ? 1 : (item.current_step && item.current_step.includes('Step 2') ? 2 : 3));
-    
-    // RULE 1: If Step 1, must have specified target departments before forwarding to Step 2
-    if (step == 1) {
-      const hasDist = item.distribution_checkpoint_passed && item.target_departments && item.target_departments.length > 0;
+    const totalSteps = WORKFLOW_STEPS.length || 4;
+    let step = parseInt(item.step_number, 10);
+    if (!step || isNaN(step)) {
+      const m = String(item.current_step || '').match(/Step\s*(\d+)/i);
+      step = m ? parseInt(m[1], 10) : 1;
+    }
+    const clampedStep = Math.max(1, Math.min(totalSteps, step));
+    const curStepObj = WORKFLOW_STEPS[clampedStep - 1] || { step_no: clampedStep, short_name: `Step ${clampedStep}` };
+    const nextStepObj = clampedStep < totalSteps ? WORKFLOW_STEPS[clampedStep] : null;
+
+    // DI Checkpoint Rule (if current step is DI checkpoint)
+    if (curStepObj.is_di_checkpoint) {
+      const hasDepts = item.target_departments && item.target_departments.length > 0;
+      let hasUsers = false;
+      if (item.target_users) {
+        if (Array.isArray(item.target_users)) hasUsers = item.target_users.length > 0;
+        else if (typeof item.target_users === 'string') {
+          try { hasUsers = JSON.parse(item.target_users).length > 0; } catch(e) { hasUsers = false; }
+        }
+      }
+      const hasDist = item.distribution_checkpoint_passed && (hasDepts || hasUsers);
       if (!hasDist) {
         if (typeof Swal !== 'undefined') {
           Swal.fire({
             icon: 'warning',
             title: 'Checkpoint ของเจ้าหน้าที่ DI',
-            text: 'เจ้าหน้าที่ DI ต้องทำการตรวจสอบความถูกต้องและระบุการแจกจ่าย (เป็นการแจ้งเตือนผ่านเมล) ให้หน่วยงานรับทราบ เพื่อกำหนดเป็น Checkpoint ก่อนกดส่งข้อมูลใน STEP 2',
+            text: 'เจ้าหน้าที่ DI ต้องทำการตรวจสอบความถูกต้องและระบุการแจกจ่าย (เป็นการแจ้งเตือนผ่านเมล) ให้หน่วยงานหรือบุคคลรับทราบ เพื่อกำหนดเป็น Checkpoint ก่อนส่งต่อขั้นตอนถัดไป',
             confirmButtonText: '<i class="ti tabler-shield-check me-1"></i>ไประบุการแจกจ่าย (Checkpoint)',
             customClass: {
               confirmButton: 'btn btn-warning text-dark px-4 fw-bold'
@@ -1008,57 +1909,38 @@
             openDistributeModal(item);
           });
         } else {
-          alert("⚠️ เจ้าหน้าที่ DI ต้องทำการตรวจสอบความถูกต้องและระบุการแจกจ่าย (เป็นการแจ้งเตือนผ่านเมล) ให้หน่วยงานรับทราบ เพื่อกำหนดเป็น Checkpoint ก่อนกดส่งข้อมูลใน STEP 2");
+          alert("⚠️ เจ้าหน้าที่ DI ต้องระบุการแจกจ่ายเป็น Checkpoint ก่อนส่งต่อขั้นตอนถัดไป");
           openDistributeModal(item);
         }
         return;
       }
     }
 
-    // RULE 3: If Step 3 (CEO), confirm email notification dispatch
-    if (step == 3) {
-      const deptList = (item.target_departments && item.target_departments.length > 0) ? item.target_departments.join(', ') : 'ทุกหน่วยงาน';
-      if (typeof Swal !== 'undefined') {
-        Swal.fire({
-          icon: 'question',
-          title: 'ยืนยันการอนุมัติประกาศใช้เอกสาร',
-          html: `<div class="mb-2">คุณต้องการให้ <strong>CEO อนุมัติประกาศใช้เอกสาร</strong></div>
-                 <div class="p-2 bg-light rounded text-dark font-monospace fw-bold mb-3 fs-5 text-primary">${item.dar_no} (${item.doc_code})</div>
-                 <div class="alert alert-info p-2 small mb-0 text-start">
-                   <i class="ti tabler-mail me-1"></i>ระบบจะจัดส่งอีเมลแจ้งเตือนการประกาศใช้ไปยังแผนกเป้าหมาย (<strong>${deptList}</strong>) โดยอัตโนมัติ
-                 </div>`,
-          showCancelButton: true,
-          confirmButtonText: '<i class="ti tabler-check me-1"></i>ยืนยันอนุมัติ &amp; ส่งเมล',
-          cancelButtonText: 'ยกเลิก',
-          customClass: {
-            confirmButton: 'btn btn-success px-4 fw-bold me-2',
-            cancelButton: 'btn btn-outline-secondary px-3'
-          },
-          buttonsStyling: false
-        }).then((result) => {
-          if (result.isConfirmed) {
-            submitApproveForm(item.id);
-          }
-        });
-      } else {
-        if (confirm("ยืนยันให้ CEO อนุมัติประกาศใช้เอกสาร " + item.dar_no + " (" + item.doc_code + ") อย่างเป็นทางการ?\n\nเมื่ออนุมัติ ระบบจะส่งอีเมลแจ้งเตือนการประกาศใช้ไปยังแผนกเป้าหมาย (" + deptList + ") โดยอัตโนมัติ")) {
-          submitApproveForm(item.id);
-        }
-      }
+    // If current step is a distribution step -> open Distribute Modal directly
+    if (curStepObj.is_distribution_step) {
+      openDistributeModal(item);
       return;
     }
 
-    // Normal Step 1 -> Step 2, or Step 2 -> Step 3
-    const nextStepName = (step == 1) ? 'STEP 2 (QMR ตรวจสอบ)' : 'STEP 3 (CEO อนุมัติ)';
+    const nextStepText = nextStepObj
+      ? `Step ${nextStepObj.step_no}: ${nextStepObj.short_name}`
+      : 'เสร็จสิ้นสมบูรณ์ (ประกาศบังคับใช้เอกสาร)';
+
+    const extraInfo = nextStepObj && nextStepObj.is_distribution_step
+      ? `<div class="alert alert-info bg-info bg-opacity-10 border border-info p-2.5 small text-start mt-3 mb-0 rounded-2">
+           <i class="ti tabler-info-circle me-1 text-info"></i>เมื่ออนุมัติแล้ว คำขอจะเข้าสู่ขั้นตอน <strong>"${nextStepObj.short_name}"</strong> เพื่อให้เลือกแผนกแจกจ่ายก่อนประกาศใช้
+         </div>`
+      : '';
+
     if (typeof Swal !== 'undefined') {
       Swal.fire({
         icon: 'question',
-        title: 'ยืนยันการอนุมัติคำขอ',
+        title: nextStepObj ? `ยืนยันอนุมัติ (${curStepObj.short_name})` : 'ยืนยันอนุมัติขั้นตอนสุดท้าย',
         html: `<div class="mb-2">ยืนยันการอนุมัติคำขอเลขที่ <strong class="text-primary font-monospace fs-5">${item.dar_no}</strong></div>
-               <div class="text-muted small mb-3">${item.doc_code} : ${item.doc_name}</div>
+               <div class="text-muted small mb-3">${item.doc_code || '-'} : ${item.doc_name || ''}</div>
                <div class="p-2 bg-light rounded small text-dark border">
-                 <i class="ti tabler-arrow-right text-success me-1"></i>ส่งต่อไปยังขั้นตอน: <strong class="text-success">${nextStepName}</strong>
-               </div>`,
+                 <i class="ti tabler-arrow-right text-success me-1"></i>ขั้นตอนถัดไป: <strong class="text-success">${nextStepText}</strong>
+               </div>${extraInfo}`,
         showCancelButton: true,
         confirmButtonText: '<i class="ti tabler-check me-1"></i>ยืนยันอนุมัติ',
         cancelButtonText: 'ยกเลิก',
@@ -1069,20 +1951,29 @@
         buttonsStyling: false
       }).then((result) => {
         if (result.isConfirmed) {
-          submitApproveForm(item.id);
+          submitApproveForm(item.id, false);
         }
       });
     } else {
-      if (confirm("ยืนยันการอนุมัติคำขอ " + item.dar_no + " เพื่อส่งต่อไปยังขั้นตอนถัดไป?")) {
-        submitApproveForm(item.id);
+      if (confirm(`ยืนยันการอนุมัติคำขอ ${item.dar_no} เพื่อส่งต่อไปยัง ${nextStepText}?`)) {
+        submitApproveForm(item.id, false);
       }
     }
   }
 
   // Submit approve action
-  function submitApproveForm(id) {
+  function submitApproveForm(id, sendEmail = false) {
     const form = document.getElementById('approveForm');
     form.action = "{{ url('/dar') }}/" + id + "/action";
+    let emailInput = document.getElementById('approveFormSendEmail');
+    if (!emailInput) {
+      emailInput = document.createElement('input');
+      emailInput.type = 'hidden';
+      emailInput.name = 'send_email';
+      emailInput.id = 'approveFormSendEmail';
+      form.appendChild(emailInput);
+    }
+    emailInput.value = sendEmail ? '1' : '0';
     form.submit();
   }
 
@@ -1112,9 +2003,30 @@
     document.getElementById('adminModalRemark').textContent = item.remark || '-';
 
     const distBox = document.getElementById('adminModalDistributionBox');
-    if (item.target_departments && item.target_departments.length > 0) {
+    const hasDepts = item.target_departments && item.target_departments.length > 0;
+    let uList = [];
+    if (item.target_users) {
+      if (Array.isArray(item.target_users)) uList = item.target_users;
+      else if (typeof item.target_users === 'string') {
+        try { uList = JSON.parse(item.target_users); } catch(e) { uList = []; }
+      }
+    }
+    const hasUsers = uList && uList.length > 0;
+
+    if (hasDepts || hasUsers) {
       distBox.style.display = 'block';
-      document.getElementById('adminModalTargetDepts').innerHTML = item.target_departments.map(d => '<span class="badge bg-primary font-monospace me-1">' + d + '</span>').join(' ');
+      let html = '';
+      if (hasDepts) {
+        html += '<div class="mb-1"><span class="fw-semibold small text-dark me-1">แผนกเป้าหมาย:</span>' +
+          item.target_departments.map(d => '<span class="badge bg-primary font-monospace me-1">' + d + '</span>').join(' ') +
+          '</div>';
+      }
+      if (hasUsers) {
+        html += '<div><span class="fw-semibold small text-dark me-1">บุคคลผู้รับ (' + uList.length + ' ท่าน):</span>' +
+          uList.map(u => '<span class="badge bg-label-info me-1 mt-1"><i class="ti tabler-user me-1"></i>' + escapeHtml(u.name || u.emp_code) + '</span>').join(' ') +
+          '</div>';
+      }
+      document.getElementById('adminModalTargetDepts').innerHTML = html;
     } else {
       distBox.style.display = 'none';
     }

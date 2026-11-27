@@ -68,9 +68,15 @@ Route::get('/dar-detail/{id}', [App\Modules\DAR\Controllers\DarController::class
 Route::get('/dar/detail/{id}', [App\Modules\DAR\Controllers\DarController::class, 'detail'])->where('id', '.*')->name('front-dar-detail-full');
 Route::get('/registered-documents/detail/{id}', [App\Modules\DAR\Controllers\DarController::class, 'detail'])->where('id', '.*')->name('front-registered-doc-detail');
 Route::get('/dar-check-code', [FrontController::class, 'checkDocCodeDuplicate'])->name('front-dar-check-code');
+Route::get('/dar-next-code', [FrontController::class, 'getNextDocCode'])->name('front-dar-next-code');
 
 // 8. ศูนย์ผู้ทบทวนและอนุมัติ (Frontend Reviewer & Approver Center)
 Route::get('/reviewer-approval', [FrontController::class, 'reviewerApproval'])->name('front-reviewer-approval');
+Route::post('/calibration/approval/approve-part2', [App\Modules\Calibration\Controllers\CalibrationController::class, 'approveRegistrationPart2'])->name('front-calibration-approve-part2');
+Route::post('/calibration/approval/approve-qf-qa-05', [App\Modules\Calibration\Controllers\CalibrationController::class, 'approveQFQA05'])->name('front-calibration-approve-qf-qa-05');
+Route::post('/calibration/approval/reject-request', [App\Modules\Calibration\Controllers\CalibrationController::class, 'rejectRegistration'])->name('front-calibration-reject-request');
+Route::post('/calibration/approval/resubmit-request', [App\Modules\Calibration\Controllers\CalibrationController::class, 'resubmitRegistration'])->name('front-calibration-resubmit-request');
+Route::post('/dar/{id}/action', [App\Modules\DAR\Controllers\DarController::class, 'updateStatus'])->where('id', '.*')->name('front-dar-action');
 
 // 9. ปฏิทินแผนสอบเทียบประจำปี (Frontend Calibration Schedule Calendar)
 Route::get('/calibration-calendar', [FrontController::class, 'calibrationCalendar'])->name('front-calibration-calendar');
@@ -84,3 +90,6 @@ Route::get('/complaint/ticket/{ticket}', [FrontController::class, 'complaintTick
 Route::get('/document-distribution', [DistributionController::class, 'index'])->name('front-document-distribution');
 Route::post('/document-distribution/{id}/acknowledge', [DistributionController::class, 'acknowledge'])->name('front-document-distribution-ack')->where('id', '.*');
 Route::get('/document-distribution/{id}/recipients', [DistributionController::class, 'getRecipients'])->name('front-document-distribution-recipients')->where('id', '.*');
+
+// 12. ระบบติดตามตัวชี้วัดคุณภาพ (KPI Tracking Dashboard - ข้อมูลจริงจากฐานข้อมูล)
+Route::get('/kpi', [App\Http\Controllers\pages\KpiController::class, 'index'])->name('front-kpi');

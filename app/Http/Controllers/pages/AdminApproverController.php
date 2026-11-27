@@ -60,14 +60,30 @@ class AdminApproverController extends Controller
         $dccCount = $allAuthorities->where('approval_step', 'dcc')->where('status', 'active')->count();
         $activeCount = $allAuthorities->where('status', 'active')->count();
 
-        // รายชื่อพนักงานทั้งหมดสำหรับ Dropdown เลือกเพิ่มผู้อนุมัติ
+        // รายชื่อพนักงานทั้งหมดสำหรับ Dropdown เลือกเพิ่มผู้อนุมัติ พร้อมข้อมูลประกอบที่ครบถ้วน
         try {
             $employees = User::where('status', 'active')->orderBy('firstname')->get();
             $deptMap = \Illuminate\Support\Facades\DB::connection('userkmlnew')->table('departments')->pluck('name', 'id')->toArray();
+            $deptManagers = \Illuminate\Support\Facades\DB::connection('userkmlnew')->table('departments')->whereNotNull('manager_id')->pluck('name', 'manager_id')->toArray();
+            $existingApproversMap = ApprovalAuthority::all()->groupBy('emp_id');
         } catch (\Exception $e) {
             $employees = collect();
             $deptMap = [];
+            $deptManagers = [];
+            $existingApproversMap = collect();
         }
+
+        // Map dept_id (appkum_user) -> code (appkml_qms departments)
+        $deptCodeMap = [
+            1 => 'QMES', 2 => 'CEO', 3 => 'BM', 4 => 'CSP', 5 => 'CC',
+            6 => 'LG', 7 => 'CSP', 8 => 'ACC', 9 => 'ACC', 10 => 'ACC',
+            11 => 'IR', 12 => 'MN', 13 => 'HA', 14 => 'HAMS', 15 => 'HA',
+            16 => 'ICT', 17 => 'MN', 18 => 'EP', 19 => 'LPS', 20 => 'LPS',
+            21 => 'PC', 22 => 'GR', 23 => 'GM', 24 => 'MP', 31 => 'SS',
+            35 => 'PS', 42 => 'DB', 43 => 'IB', 44 => 'ES', 45 => 'LAB',
+            46 => 'RI', 50 => 'CEO', 52 => 'LAW', 54 => 'ICT', 55 => 'HA',
+            56 => 'ACC', 57 => 'PC',
+        ];
 
         // รายการแผนกสำหรับ Checkbox กำหนดขอบเขต
         $departments = Department::where('status', 'active')->orderBy('seq')->get();
@@ -100,6 +116,9 @@ class AdminApproverController extends Controller
             'approvers',
             'employees',
             'deptMap',
+            'deptManagers',
+            'existingApproversMap',
+            'deptCodeMap',
             'departments',
             'systemRoles',
             'userRolesMap',
@@ -279,4 +298,3 @@ class AdminApproverController extends Controller
         return redirect()->route('admin-approvers')->with('success', "ยกเลิกสิทธิ์ผู้อนุมัติของ '{$name}' เรียบร้อยแล้ว");
     }
 }
-

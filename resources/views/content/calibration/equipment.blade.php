@@ -61,6 +61,26 @@
     border-color: #d97706;
     color: #ffffff;
   }
+  .btn-attach-cert {
+    background: #10b981;
+    border: 1px solid #10b981;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.83rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+  .btn-attach-cert:hover {
+    background: #059669;
+    border-color: #059669;
+    color: #ffffff;
+  }
 </style>
 @endsection
 
@@ -69,6 +89,23 @@
 @include('content.calibration.partials.breadcrumb', [
   'active' => 'ทะเบียนเครื่องมือวัด (Master List)'
 ])
+
+{{-- Flash Alert Messages --}}
+@if (session('success'))
+  <div class="alert alert-success alert-dismissible d-flex align-items-center mb-3 shadow-xs" role="alert">
+    <i class="ti tabler-circle-check fs-4 me-2"></i>
+    <div class="flex-grow-1">{{ session('success') }}</div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+@endif
+
+@if (session('error'))
+  <div class="alert alert-danger alert-dismissible d-flex align-items-center mb-3 shadow-xs" role="alert">
+    <i class="ti tabler-alert-circle fs-4 me-2"></i>
+    <div class="flex-grow-1">{{ session('error') }}</div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+@endif
 
 {{-- Header Card --}}
 <div class="header-card mb-4">
@@ -84,11 +121,15 @@
         บัญชีรายชื่อเครื่องมือวัดที่ขึ้นทะเบียน ข้อมูลสเปก ผู้ถือครอง และสถานะการสอบเทียบ
       </div>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 flex-wrap">
       <a href="{{ route('calibration-certificates') }}" class="btn-cert-nav">
         <i class="ti tabler-file-certificate fs-6"></i>
         <span>จัดการใบรับรอง (Certificates)</span>
       </a>
+      <button type="button" class="btn-attach-cert" onclick="openAttachCertModal()">
+        <i class="ti tabler-paperclip fs-6"></i>
+        <span>แนบใบรับรองเครื่องมือวัด</span>
+      </button>
       <button type="button" class="btn-req-reg" data-bs-toggle="modal" data-bs-target="#registerToolModal">
         <i class="ti tabler-plus fs-6"></i>
         <span>ขอขึ้นทะเบียนใหม่ (QF-QA-02)</span>
@@ -188,8 +229,19 @@
                     <span class="badge bg-label-success"><i class="ti tabler-check me-1"></i>พร้อมใช้งาน</span>
                   @endif
                 </td>
+                @php
+                  $jsonAttach = json_encode([
+                    'equipment_id' => $item['equipment_id'] ?? '',
+                    'equipment_name' => $item['equipment_name'] ?? '',
+                    'serial_number' => $item['serial_number'] ?? '',
+                    'department' => $item['department'] ?? '',
+                  ], JSON_HEX_APOS | JSON_HEX_QUOT);
+                @endphp
                 <td class="text-center">
                   <div class="d-inline-flex gap-1">
+                    <button type="button" class="btn btn-sm btn-icon btn-outline-warning" onclick="openAttachCertModal({{ $jsonAttach }})" title="แนบใบรับรองผลการสอบเทียบ (Attach Certificate)">
+                      <i class="ti tabler-paperclip"></i>
+                    </button>
                     <button type="button" class="btn btn-sm btn-icon btn-outline-success" onclick="openCalibrationStickerModal({{ $jsonSticker }})" title="พิมพ์สติกเกอร์ติดเครื่องมือวัด (Calibration Label)">
                       <i class="ti tabler-tag"></i>
                     </button>
@@ -230,6 +282,12 @@
             'due_date' => '15 พ.ย. 2026',
             'approved_by' => 'สถาบันมาตรวิทยา (NIMT)'
           ], JSON_HEX_APOS | JSON_HEX_QUOT);
+          $att1 = json_encode([
+            'equipment_id' => 'EQ-QC-001',
+            'equipment_name' => 'Vernier Caliper 0-150mm (Mitutoyo 530-104)',
+            'serial_number' => 'SN-7849120',
+            'department' => 'QC Production 1'
+          ], JSON_HEX_APOS | JSON_HEX_QUOT);
         @endphp
         <tr>
           <td><span class="fw-bold text-primary">EQ-QC-001</span></td>
@@ -247,6 +305,9 @@
           <td><span class="badge bg-label-success">พร้อมใช้งาน</span></td>
           <td class="text-center">
             <div class="d-inline-flex gap-1">
+              <button type="button" class="btn btn-sm btn-icon btn-outline-warning" onclick="openAttachCertModal({{ $att1 }})" title="แนบใบรับรองผลการสอบเทียบ (Attach Certificate)">
+                <i class="ti tabler-paperclip"></i>
+              </button>
               <button type="button" class="btn btn-sm btn-icon btn-outline-success" onclick="openCalibrationStickerModal({{ $stk1 }})" title="พิมพ์สติกเกอร์ติดเครื่องมือวัด (Calibration Label)">
                 <i class="ti tabler-tag"></i>
               </button>
@@ -275,6 +336,12 @@
             'due_date' => '25 ต.ค. 2026',
             'approved_by' => 'Tohnichi Calibration Center'
           ], JSON_HEX_APOS | JSON_HEX_QUOT);
+          $att2 = json_encode([
+            'equipment_id' => 'EQ-QA-015',
+            'equipment_name' => 'Digital Torque Wrench 20-100 Nm (Tohnichi CEM100N3X15D)',
+            'serial_number' => 'SN-TQ-99412',
+            'department' => 'QA Laboratory'
+          ], JSON_HEX_APOS | JSON_HEX_QUOT);
         @endphp
         <tr>
           <td><span class="fw-bold text-primary">EQ-QA-015</span></td>
@@ -292,6 +359,9 @@
           <td><span class="badge bg-label-warning">ใกล้ครบกำหนด (11 วัน)</span></td>
           <td class="text-center">
             <div class="d-inline-flex gap-1">
+              <button type="button" class="btn btn-sm btn-icon btn-outline-warning" onclick="openAttachCertModal({{ $att2 }})" title="แนบใบรับรองผลการสอบเทียบ (Attach Certificate)">
+                <i class="ti tabler-paperclip"></i>
+              </button>
               <button type="button" class="btn btn-sm btn-icon btn-outline-success" onclick="openCalibrationStickerModal({{ $stk2 }})" title="พิมพ์สติกเกอร์ติดเครื่องมือวัด (Calibration Label)">
                 <i class="ti tabler-tag"></i>
               </button>
@@ -320,6 +390,12 @@
             'due_date' => '01 ต.ค. 2026',
             'approved_by' => 'Internal Cal (Maintenance)'
           ], JSON_HEX_APOS | JSON_HEX_QUOT);
+          $att3 = json_encode([
+            'equipment_id' => 'EQ-MT-008',
+            'equipment_name' => 'Insulation Tester 1000V (Kyoritsu 3005A)',
+            'serial_number' => 'SN-KY-10294',
+            'department' => 'Maintenance'
+          ], JSON_HEX_APOS | JSON_HEX_QUOT);
         @endphp
         <tr>
           <td><span class="fw-bold text-primary">EQ-MT-008</span></td>
@@ -337,6 +413,9 @@
           <td><span class="badge bg-label-danger">เกินกำหนด (Overdue)</span></td>
           <td class="text-center">
             <div class="d-inline-flex gap-1">
+              <button type="button" class="btn btn-sm btn-icon btn-outline-warning" onclick="openAttachCertModal({{ $att3 }})" title="แนบใบรับรองผลการสอบเทียบ (Attach Certificate)">
+                <i class="ti tabler-paperclip"></i>
+              </button>
               <button type="button" class="btn btn-sm btn-icon btn-outline-success" onclick="openCalibrationStickerModal({{ $stk3 }})" title="พิมพ์สติกเกอร์ติดเครื่องมือวัด (Calibration Label)">
                 <i class="ti tabler-tag"></i>
               </button>
@@ -359,4 +438,5 @@
 
 @include('content.calibration.partials.modal-register-qf-qa-02')
 @include('content.calibration.partials.modal-calibration-sticker')
+@include('content.calibration.partials.modal-attach-certificate')
 @endsection

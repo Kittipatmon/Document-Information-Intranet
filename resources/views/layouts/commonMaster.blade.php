@@ -16,7 +16,13 @@
               ? 'layout-navbar-fixed'
               : '');
   $isFront = ($isFront ?? '') == true ? 'Front' : '';
-  $contentLayout = isset($container) ? ($container === 'container-xxl' ? 'layout-compact' : 'layout-wide') : (($configData['contentLayout'] ?? 'compact') === 'compact' ? 'layout-compact' : 'layout-wide');
+  $contentLayout = isset($container)
+      ? ($container === 'container-xxl'
+          ? 'layout-compact'
+          : 'layout-wide')
+      : (($configData['contentLayout'] ?? 'compact') === 'compact'
+          ? 'layout-compact'
+          : 'layout-wide');
 
   // Get skin name from configData - only applies to admin layouts
   $isAdminLayout = !Str::contains($configData['layout'] ?? '', 'front');
@@ -86,8 +92,30 @@
     </style>
   @endif
 
-  <!-- Global Modal Styling: ซ่อนปุ่มกากบาทมุมบนขวาของ Modal ทุกตัวตามที่ผู้ใช้กำหนด -->
+  <!-- Global Responsive Safety & Modal Styling -->
   <style>
+    /* Prevent accidental horizontal page overflow on small screens */
+    html,
+    body {
+      overflow-x: clip;
+      max-width: 100vw;
+    }
+
+    /* Images, svgs and iframes responsive safety */
+    img,
+    iframe {
+      max-width: 100%;
+    }
+
+    /* Touch-friendly buttons and controls */
+    button,
+    a,
+    input,
+    select {
+      touch-action: manipulation;
+    }
+
+    /* ซ่อนปุ่มกากบาทมุมบนขวาของ Modal ทุกตัวตามที่ผู้ใช้กำหนด */
     .modal .modal-header .btn-close,
     .modal .modal-header button.btn-close,
     .modal .modal-header .btn-close-custom,
@@ -101,6 +129,19 @@
       height: 0 !important;
       padding: 0 !important;
       margin: 0 !important;
+    }
+
+    /* Global Modal Responsive Constraint */
+    @media (max-width: 767.98px) {
+      .modal-dialog {
+        margin: 0.5rem auto !important;
+        max-width: calc(100vw - 1rem) !important;
+      }
+
+      .modal-dialog.modal-fullscreen-sm-down {
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
     }
   </style>
 

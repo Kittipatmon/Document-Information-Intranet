@@ -299,8 +299,8 @@
                       'brand' => 'S/N: ' . $cert->serial_number,
                       'serial_number' => $cert->serial_number,
                       'department' => $cert->department,
-                      'cal_date' => $cert->calibration_date ? $cert->calibration_date->format('d M Y') : '-',
-                      'due_date' => $cert->due_date ? $cert->due_date->format('d M Y') : '-',
+                      'cal_date' => $cert->calibration_date ? thai_date($cert->calibration_date) : '-',
+                      'due_date' => $cert->due_date ? thai_date($cert->due_date) : '-',
                       'approved_by' => $cert->recorded_by ?: 'QA Lab',
                   ],
                   JSON_HEX_APOS | JSON_HEX_QUOT,
@@ -341,14 +341,14 @@
                   <div>
                     <span class="text-muted">สอบเทียบล่าสุด:</span>
                     <span class="fw-medium text-dark ms-1">
-                      {{ $cert->calibration_date ? $cert->calibration_date->format('d M Y') : '-' }}
+                      {{ $cert->calibration_date ? thai_date($cert->calibration_date) : '-' }}
                     </span>
                   </div>
                   <div>
                     <span class="text-muted">ครบกำหนดรอบถัดไป:</span>
                     <span
                       class="fw-bold ms-1 {{ $cert->due_date && $cert->due_date->isPast() ? 'text-danger' : 'text-success' }}">
-                      {{ $cert->due_date ? $cert->due_date->format('d M Y') : '-' }}
+                      {{ $cert->due_date ? thai_date($cert->due_date) : '-' }}
                     </span>
                   </div>
                   <div class="text-muted">
